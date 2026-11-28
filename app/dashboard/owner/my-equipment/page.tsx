@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 import { cn } from "cn";
 
 import { Button } from "@/components/ui/button";
+import { getproduct } from "@/lib/api/product";
 
 function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
@@ -41,73 +42,115 @@ type MyEquipment = {
 };
 
 // Placeholder rows shaped like the payload created by the add-equipment form.
-const initialEquipment: MyEquipment[] = [
-  {
-    id: "eq-1",
-    name: "Mini Excavator 3T",
-    category: "Earthmoving",
-    brand: "Kubota",
-    model: "KX030-4",
-    price: 120,
-    quantity: 3,
-    rentType: "Daily",
-    location: "Brooklyn, NY",
-    condition: "Good",
-    status: "Approved",
-  },
-  {
-    id: "eq-2",
-    name: "Mirrorless Camera Kit",
-    category: "Other",
-    brand: "Sony",
-    model: "A7 IV",
-    price: 35,
-    quantity: 1,
-    rentType: "Daily",
-    location: "Manhattan, NY",
-    condition: "Like new",
-    status: "Approved",
-  },
-  {
-    id: "eq-3",
-    name: "Towable Generator 5kVA",
-    category: "Power",
-    brand: "Honda",
-    model: "EU70is",
-    price: 60,
-    quantity: 2,
-    rentType: "Daily",
-    location: "Queens, NY",
-    condition: "Good",
-    status: "Pending",
-  },
-  {
-    id: "eq-4",
-    name: "Cordless Drill Set",
-    category: "Tools",
-    brand: "DeWalt",
-    model: "DCD791",
-    price: 25,
-    quantity: 5,
-    rentType: "Weekly",
-    location: "Jersey City, NJ",
-    condition: "Fair",
-    status: "Rejected",
-  },
-  {
-    id: "eq-5",
-    name: "Scissor Lift 10M",
-    category: "Access",
-    brand: "Genie",
-    model: "GS-1930",
-    price: 95,
-    quantity: 2,
-    rentType: "Daily",
-    location: "Bronx, NY",
-    status: "Pending",
-    condition: "Good",
-  },
-];
+// const initialEquipment: MyEquipment[] = [
+//   {
+//     id: "eq-1",
+//     name: "Mini Excavator 3T",
+//     category: "Earthmoving",
+//     brand: "Kubota",
+//     model: "KX030-4",
+//     price: 120,
+//     quantity: 3,
+//     rentType: "Daily",
+//     location: "Brooklyn, NY",
+//     condition: "Good",
+//     status: "Approved",
+//   },
+//   {
+//     id: "eq-2",
+//     name: "Mirrorless Camera Kit",
+//     category: "Other",
+//     brand: "Sony",
+//     model: "A7 IV",
+//     price: 35,
+//     quantity: 1,
+//     rentType: "Daily",
+//     location: "Manhattan, NY",
+//     condition: "Like new",
+//     status: "Approved",
+//   },
+//   {
+//     id: "eq-3",
+//     name: "Towable Generator 5kVA",
+//     category: "Power",
+//     brand: "Honda",
+//     model: "EU70is",
+//     price: 60,
+//     quantity: 2,
+//     rentType: "Daily",
+//     location: "Queens, NY",
+//     condition: "Good",
+//     status: "Pending",
+//   },
+//   {
+//     id: "eq-4",
+//     name: "Cordless Drill Set",
+//     category: "Tools",
+//     brand: "DeWalt",
+//     model: "DCD791",
+//     price: 25,
+//     quantity: 5,
+//     rentType: "Weekly",
+//     location: "Jersey City, NJ",
+//     condition: "Fair",
+//     status: "Rejected",
+//   },
+//   {
+//     id: "eq-5",
+//     name: "Scissor Lift 10M",
+//     category: "Access",
+//     brand: "Genie",
+//     model: "GS-1930",
+//     price: 95,
+//     quantity: 2,
+//     rentType: "Daily",
+//     location: "Bronx, NY",
+//     status: "Pending",
+//     condition: "Good",
+//   },
+// ];
+
+const rentTypes = ["Daily", "Weekly", "Monthly"] as const;
+const conditions = ["Like new", "Good", "Fair"] as const;
+const statuses = ["Approved", "Pending", "Rejected"] as const;
+
+function toNumber(value: unknown, fallback: number): number {
+  const parsed = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function toChoice<T extends string>(
+  value: unknown,
+  choices: readonly T[],
+  fallback: T,
+): T {
+  const match = choices.find(
+    (choice) => choice.toLowerCase() === String(value ?? "").trim().toLowerCase(),
+  );
+  return match ?? fallback;
+}
+
+// The API returns Mongo documents (`_id`) that can be incomplete, so every
+// field is coerced here instead of trusting the payload shape.
+function normalizeEquipment(payload: unknown): MyEquipment[] {
+  if (!Array.isArray(payload)) return [];
+
+  return payload
+    .filter((item) => typeof item === "object" && item !== null)
+    .map((item: Record<string, unknown>) => ({
+      id: String(item.id ?? item._id ?? ""),
+      name: String(item.name ?? "").trim() || "Untitled equipment",
+      category: String(item.category ?? "").trim() || "Other",
+      brand: String(item.brand ?? ""),
+      model: String(item.model ?? ""),
+      price: toNumber(item.price, 0),
+      quantity: toNumber(item.quantity, 0),
+      rentType: toChoice(item.rentType, rentTypes, "Daily"),
+      location: String(item.location ?? "").trim() || "Location not set",
+      condition: toChoice(item.condition, conditions, "Good"),
+      status: toChoice(item.status, statuses, "Pending"),
+    }));
+}
 
 const statusStyles: Record<Status, string> = {
   Approved:
@@ -181,7 +224,36 @@ function RowActions({
 }
 
 const MyEquipmentPage = () => {
-  const [equipment, setEquipment] = useState<MyEquipment[]>(initialEquipment);
+  const [equipment, setEquipment] = useState<MyEquipment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchProduct = async () => {
+      try {
+        const product = await getproduct();
+
+        if (!cancelled) {
+          setEquipment(normalizeEquipment(product));
+          setError(null);
+        }
+      } catch {
+        if (!cancelled) {
+          setError("We couldn't load your equipment. Please try again.");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    fetchProduct();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function handleAction(id: string, action: "view" | "update" | "delete") {
     if (action === "delete") {
@@ -213,7 +285,27 @@ const MyEquipmentPage = () => {
       </div>
 
       <div className="rounded-2xl border border-border bg-card p-4 sm:p-6">
-        {equipment.length === 0 ? (
+        {loading ? (
+          <div
+            role="status"
+            className="rounded-xl border border-dashed border-border px-6 py-14 text-center"
+          >
+            <p className="font-medium text-foreground">Loading your equipment…</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Fetching the latest listings.
+            </p>
+          </div>
+        ) : error ? (
+          <div
+            role="alert"
+            className="rounded-xl border border-dashed border-border px-6 py-14 text-center"
+          >
+            <p className="font-medium text-foreground">
+              Something went wrong
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">{error}</p>
+          </div>
+        ) : equipment.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border px-6 py-14 text-center">
             <p className="font-medium text-foreground">
               You have no equipment listed yet

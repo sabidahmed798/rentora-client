@@ -8,7 +8,8 @@ import { cn } from "cn";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { createproduct } from "@/lib/actions/products";
+
+const API_URL = "http://localhost:5000";
 
 const categories = [
   "Earthmoving",
@@ -23,8 +24,10 @@ const conditions = ["Like new", "Good", "Fair"];
 const rentTypes = ["Daily", "Weekly", "Monthly"];
 
 const labelClasses = "mb-1.5 block text-sm font-medium text-foreground";
+
 const selectClasses =
   "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+
 const cardClasses = "rounded-2xl border border-border bg-card p-6";
 
 type Preview = {
@@ -55,6 +58,7 @@ function SectionHeading({
       <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
         {number}
       </span>
+
       <div>
         <h2 className="text-base font-semibold text-foreground">{title}</h2>
         <p className="text-sm text-muted-foreground">{description}</p>
@@ -79,11 +83,12 @@ function SegmentedControl({
   return (
     <fieldset>
       <legend className={labelClasses}>{legend}</legend>
+
       <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
         {options.map((option) => (
           <label
             key={option}
-            className="cursor-pointer rounded-md px-3 py-2 text-center text-sm font-medium text-muted-foreground transition has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+            className="cursor-pointer rounded-md px-3 py-2 text-center text-sm font-medium text-muted-foreground transition has-[:checked]:bg-primary has-[:checked]:text-primary-foreground"
           >
             <input
               type="radio"
@@ -93,6 +98,7 @@ function SegmentedControl({
               className="sr-only"
               onChange={(event) => onChange?.(event.target.value)}
             />
+
             {option}
           </label>
         ))}
@@ -103,22 +109,31 @@ function SegmentedControl({
 
 export function AddEquipmentForm() {
   const formRef = useRef<HTMLFormElement>(null);
+
   const [submitted, setSubmitted] = useState<Record<string, string> | null>(
     null,
   );
+
   const [preview, setPreview] = useState<Preview>(emptyPreview);
+
   const [imageSrc, setImageSrc] = useState<string | null>(null);
+
   const [imageError, setImageError] = useState<string | null>(null);
 
-  // Revoke the object URL when the image changes or the form unmounts.
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
   useEffect(() => {
     return () => {
-      if (imageSrc) URL.revokeObjectURL(imageSrc);
+      if (imageSrc) {
+        URL.revokeObjectURL(imageSrc);
+      }
     };
   }, [imageSrc]);
 
   function handleImageChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
+
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
@@ -127,35 +142,82 @@ export function AddEquipmentForm() {
       return;
     }
 
+    if (imageSrc) {
+      URL.revokeObjectURL(imageSrc);
+    }
+
     setImageError(null);
     setImageSrc(URL.createObjectURL(file));
   }
 
   function resetForm() {
+    if (imageSrc) {
+      URL.revokeObjectURL(imageSrc);
+    }
+
     formRef.current?.reset();
+
     setPreview(emptyPreview);
     setImageSrc(null);
     setImageError(null);
+    setError(null);
+    setSubmitted(null);
   }
 
-  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    // fetch("http://localhost:5000/product", {
-    //   method: "POST",
-    //   headers: {
-    //     "Content-Type": "application/json",
-    //   },
-    //   body: JSON.stringify(formData),
-    // });
-    const result = createproduct(formData);
-    console.log(result);
 
-    const data = Object.fromEntries(formData.entries()) as Record<
-      string,
-      string
-    >;
-    setSubmitted(data);
+    if (loading) return;
+
+    setError(null);
+    setImageError(null);
+
+    if (imageError) return;
+
+    const formData = new FormData(event.currentTarget);
+
+    // Convert FormData into a normal JavaScript object
+    const productData = Object.fromEntries(formData.entries());
+
+    console.log("Submitting product:", productData);
+
+    try {
+      setLoading(true);
+
+      const response = await fetch(`${API_URL}/product`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(productData),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to create product");
+      }
+
+      console.log("Product saved successfully:", result);
+
+      const submittedData: Record<string, string> = {};
+
+      Object.entries(productData).forEach(([key, value]) => {
+        submittedData[key] = typeof value === "string" ? value : value.name;
+      });
+
+      setSubmitted(submittedData);
+    } catch (err) {
+      console.error("Product submission error:", err);
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   if (submitted) {
@@ -165,33 +227,29 @@ export function AddEquipmentForm() {
           aria-hidden
           className="mx-auto size-10 text-emerald-600"
         />
+
         <h2 className="mt-4 text-xl font-semibold text-foreground">
           Your equipment has been submitted
         </h2>
+
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
           New listings start as{" "}
           <span className="font-medium text-foreground">Pending</span> until an
-          admin approves them. You can track its status from your dashboard.
+          admin approves them. You can track their status from your dashboard.
         </p>
+
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             href="/dashboard/owner/my-equipment"
             className={cn(
               buttonVariants({ size: "lg" }),
-              "h-11 rounded-lg bg-[#d9f95f] px-6 text-[#0f1f14] hover:bg-[#cdf24a] hover:text-[#0f1f14] focus-visible:border-[#0f1f14]/30 focus-visible:ring-[#0f1f14]/30",
+              "h-11 rounded-lg bg-[#d9f95f] px-6 text-[#0f1f14] hover:bg-[#cdf24a]",
             )}
           >
             View my equipment
           </Link>
-          <Button
-            variant="outline"
-            size="lg"
-            className="h-11 px-6"
-            onClick={() => {
-              setSubmitted(null);
-              resetForm();
-            }}
-          >
+
+          <Button variant="outline" size="lg" onClick={resetForm}>
             Add another item
           </Button>
         </div>
@@ -205,7 +263,8 @@ export function AddEquipmentForm() {
       onSubmit={onSubmit}
       className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]"
     >
-      {/* Left column — form sections */}
+      {/* Basic Information */}
+
       <div className="space-y-6">
         <section className={cardClasses}>
           <SectionHeading
@@ -213,11 +272,13 @@ export function AddEquipmentForm() {
             title="Basic information"
             description="Tell renters what you are offering."
           />
+
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
               <label htmlFor="name" className={labelClasses}>
                 Equipment name
               </label>
+
               <Input
                 id="name"
                 name="name"
@@ -237,6 +298,7 @@ export function AddEquipmentForm() {
               <label htmlFor="category" className={labelClasses}>
                 Category
               </label>
+
               <select
                 id="category"
                 name="category"
@@ -253,6 +315,7 @@ export function AddEquipmentForm() {
                 <option value="" disabled>
                   Select category
                 </option>
+
                 {categories.map((category) => (
                   <option key={category} value={category}>
                     {category}
@@ -265,6 +328,7 @@ export function AddEquipmentForm() {
               <label htmlFor="brand" className={labelClasses}>
                 Brand
               </label>
+
               <Input id="brand" name="brand" placeholder="e.g. Kubota" />
             </div>
 
@@ -272,6 +336,7 @@ export function AddEquipmentForm() {
               <label htmlFor="model" className={labelClasses}>
                 Model
               </label>
+
               <Input id="model" name="model" placeholder="e.g. KX030-4" />
             </div>
 
@@ -286,41 +351,37 @@ export function AddEquipmentForm() {
           </div>
         </section>
 
+        {/* Pricing */}
+
         <section className={cardClasses}>
           <SectionHeading
             number={2}
             title="Pricing and availability"
             description="Set your rates and how many units you can rent."
           />
+
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
               <label htmlFor="price" className={labelClasses}>
                 Rental price
               </label>
-              <div className="relative">
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground"
-                >
-                  $
-                </span>
-                <Input
-                  id="price"
-                  name="price"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  required
-                  placeholder="0.00"
-                  className="pl-7"
-                />
-              </div>
+
+              <Input
+                id="price"
+                name="price"
+                type="number"
+                min="0"
+                step="0.01"
+                required
+                placeholder="0.00"
+              />
             </div>
 
             <div>
               <label htmlFor="quantity" className={labelClasses}>
                 Available quantity
               </label>
+
               <Input
                 id="quantity"
                 name="quantity"
@@ -338,7 +399,10 @@ export function AddEquipmentForm() {
                 options={rentTypes}
                 defaultValue="Daily"
                 onChange={(value) =>
-                  setPreview((current) => ({ ...current, rentType: value }))
+                  setPreview((current) => ({
+                    ...current,
+                    rentType: value,
+                  }))
                 }
               />
             </div>
@@ -347,6 +411,7 @@ export function AddEquipmentForm() {
               <label htmlFor="location" className={labelClasses}>
                 Location
               </label>
+
               <Input
                 id="location"
                 name="location"
@@ -364,17 +429,21 @@ export function AddEquipmentForm() {
           </div>
         </section>
 
+        {/* Description */}
+
         <section className={cardClasses}>
           <SectionHeading
             number={3}
             title="Description and terms"
             description="Share details, condition and rental rules."
           />
+
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
               <label htmlFor="description" className={labelClasses}>
                 Description
               </label>
+
               <Textarea
                 id="description"
                 name="description"
@@ -388,6 +457,7 @@ export function AddEquipmentForm() {
               <label htmlFor="terms" className={labelClasses}>
                 Rental terms and conditions
               </label>
+
               <Textarea
                 id="terms"
                 name="terms"
@@ -399,21 +469,24 @@ export function AddEquipmentForm() {
         </section>
       </div>
 
-      {/* Right column — image upload + listing preview */}
+      {/* Image and Preview */}
+
       <aside className="space-y-6 lg:sticky lg:top-6">
         <section className={cardClasses}>
           <h2 className="mb-4 text-sm font-semibold text-foreground">
             Equipment image
           </h2>
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 px-4 py-7 text-center transition hover:border-primary/50 hover:bg-primary/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+
+          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 px-4 py-7 text-center transition hover:border-primary/50 hover:bg-primary/10">
             <input
               type="file"
+              name="image"
               accept="image/png,image/jpeg"
               className="sr-only"
               onChange={handleImageChange}
             />
+
             {imageSrc ? (
-              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={imageSrc}
                 alt="Equipment preview"
@@ -422,18 +495,21 @@ export function AddEquipmentForm() {
             ) : (
               <ImageIcon aria-hidden className="size-7 text-primary" />
             )}
+
             <span className="mt-2 text-sm font-medium text-foreground">
               Click to upload image
             </span>
+
             <span className="mt-0.5 text-xs text-muted-foreground">
               JPG, PNG, up to 5MB
             </span>
           </label>
-          {imageError ? (
+
+          {imageError && (
             <p role="alert" className="mt-2 text-xs text-destructive">
               {imageError}
             </p>
-          ) : null}
+          )}
         </section>
 
         <section className={cardClasses}>
@@ -444,7 +520,6 @@ export function AddEquipmentForm() {
           <div className="overflow-hidden rounded-xl border border-border">
             <div className="relative flex aspect-[16/9] items-center justify-center bg-muted">
               {imageSrc ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={imageSrc}
                   alt="Listing preview"
@@ -456,20 +531,25 @@ export function AddEquipmentForm() {
                   className="size-8 text-muted-foreground"
                 />
               )}
+
               <span className="absolute top-2 left-2 rounded-md bg-primary px-2 py-0.5 text-[10px] font-medium text-primary-foreground">
                 {preview.category || "Category"}
               </span>
+
               <span className="absolute top-2 right-2 rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700">
                 Pending
               </span>
             </div>
+
             <div className="p-3">
               <p className="truncate text-sm font-semibold text-foreground">
                 {preview.name || "Equipment name"}
               </p>
+
               <p className="truncate text-xs text-muted-foreground">
                 {preview.location || "Location"}
               </p>
+
               <p className="mt-1.5 text-xs font-medium text-primary">
                 {preview.rentType}
               </p>
@@ -481,15 +561,24 @@ export function AddEquipmentForm() {
             until an admin approves them.
           </div>
 
-          <Button type="submit" size="lg" className="mt-4 h-11 w-full px-6">
-            Submit for approval
+          {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
+
+          <Button
+            type="submit"
+            size="lg"
+            disabled={loading}
+            className="mt-4 h-11 w-full px-6"
+          >
+            {loading ? "Submitting..." : "Submit for approval"}
           </Button>
+
           <Button
             type="button"
             variant="outline"
             size="lg"
-            className="mt-2 h-11 w-full px-6"
+            className="mt-2 h-11 w-full"
             onClick={resetForm}
+            disabled={loading}
           >
             Cancel
           </Button>
