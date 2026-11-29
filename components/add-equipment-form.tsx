@@ -8,6 +8,8 @@ import { cn } from "cn";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/components/ui/toast";
+import { useRouter } from "next/navigation";
 
 const API_URL = "http://localhost:5000";
 
@@ -109,6 +111,7 @@ function SegmentedControl({
 
 export function AddEquipmentForm() {
   const formRef = useRef<HTMLFormElement>(null);
+  const router = useRouter();
 
   const [submitted, setSubmitted] = useState<Record<string, string> | null>(
     null,
@@ -207,14 +210,34 @@ export function AddEquipmentForm() {
       });
 
       setSubmitted(submittedData);
+
+      const name =
+        typeof productData.name === "string" ? productData.name.trim() : "";
+
+      toast.add({
+        type: "success",
+        title: "Equipment submitted",
+        description: name
+          ? `${name} is now pending admin approval.`
+          : "Your listing is now pending admin approval.",
+      });
+
+      router.push("/dashboard/owner/my-equipment");
     } catch (err) {
       console.error("Product submission error:", err);
 
-      setError(
+      const message =
         err instanceof Error
           ? err.message
-          : "Something went wrong. Please try again.",
-      );
+          : "Something went wrong. Please try again.";
+
+      setError(message);
+
+      toast.add({
+        type: "error",
+        title: "Couldn't submit equipment",
+        description: message,
+      });
     } finally {
       setLoading(false);
     }

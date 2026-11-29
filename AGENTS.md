@@ -1,0 +1,38 @@
+# AGENTS.md — rentora-client
+
+Single Next.js 16 (App Router) app, React 19, TypeScript, Tailwind v4. Not a monorepo; no workspace config. This repo is the **client only** — the actual backend is a separate service.
+
+## Commands
+
+- `npm run dev` / `npm run build` / `npm run start` — standard Next.js.
+- `npm run typecheck` — `tsc --noEmit`. This is the reliable verification step; it currently passes.
+- `npm run lint` — **currently fails**: there is no `eslint.config.*` file anywhere, and ESLint 9 requires one. Do not assume lint passes, and do not claim you fixed lint unless you added a config.
+- `npm run format` — `prettier --write "**/*.{ts,tsx}"`. There is no Prettier config, so `prettier-plugin-tailwindcss` (installed) is **not** loaded — class sorting does not happen. Add a config (`.prettierrc` with `plugins: ["prettier-plugin-tailwindcss"]`) if you want it.
+- **There are no tests** — no test script, runner, or fixtures. Don't invent test commands.
+
+## Architecture
+
+- Paths: `app/` routes (route group `(auth)` for login/register), `components/` shared UI (shadcn-style primitives in `components/ui/`), `hooks/`, `lib/` data + auth layer. Import alias `@/*` → repo root (`@/lib/auth`, `@/components/ui/button`, `@/app/components/DashboardSidber` — note the sidebar file's misspelled name).
+- Data access lives in two places:
+  - `lib/api/*.ts` — plain `fetch` reads against `NEXT_PUBLIC_API_BASE_URL` (falls back to `http://localhost:5000`; the backend must be running separately to see data).
+  - `lib/actions/*.ts` — mutation helpers, plain async functions (no `"use server"` directives anywhere in the repo).
+- Auth is **better-auth** with a MongoDB adapter:
+  - Server: `lib/auth.ts` (config, `emailAndPassword` + Google social login, `role` custom user field: `customer` | `owner` | `admin`).
+  - Client: `lib/auth-client.ts` (`useSession`, `signIn`, `signUp`, `signOut`).
+  - HTTP handler: `app/api/auth/[...all]/route.ts` — never duplicate this route.
+  - Dashboard: `app/dashboard/page.tsx` does a **server-side** session check and redirects to `/login`; role-based nav rendering happens client-side in `app/components/DashboardSidber.tsx`. There is **no `middleware.ts`** — individual dashboard routes (`dashboard/owner/*`, `dashboard/admin/*`, `dashboard/customer/*`) mostly do their own (or no) checks.
+
+## Environment gotchas (verify before changing)
+
+`.env` (gitignored, no `.env.example` exists). Keys used:
+
+- `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`
+- `BETTETR_AUTH_DB_URL` — **typo is intentional/real**: both `.env` and `lib/auth.ts` use this misspelled name. "Fixing" the spelling in one place breaks DB connection.
+- `NEXT_PUBLIC_API_BASE_URL` — backend API origin.
+- `lib/auth-client.ts` reads `NEXT_PUBLIC_BETTER_AUTH_URL`, which is **not** set in `.env` (only `BETTER_AUTH_URL` is), so the client falls back to same-origin. Keep this mismatch in mind if auth calls go to the wrong place.
+
+## Conventions worth keeping
+
+- Styling: Tailwind v4 configured purely via `@import "tailwindcss"` + `@theme` in `app/globals.css` (no `tailwind.config.js`). Dark mode via `next-themes` + the `.dark` class (`@custom-variant dark`).
+- UI primitives come from shadcn (`components/ui/`) using Base UI (`@base-ui/react`); extend those rather than hand-rolling variants, use `class-variance-authority` + `cn` from `lib/utils.ts`.
+- Commits are short, informal, lowercase summaries (see `git log`); no CI workflows exist in this repo.

@@ -6,7 +6,10 @@ import { useTheme } from "next-themes";
 import { cn } from "cn";
 
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import { getproduct } from "@/lib/api/product";
+import { deleteproduct } from "@/lib/actions/products";
+import { useRouter } from "next/navigation";
 
 function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
@@ -125,7 +128,11 @@ function toChoice<T extends string>(
   fallback: T,
 ): T {
   const match = choices.find(
-    (choice) => choice.toLowerCase() === String(value ?? "").trim().toLowerCase(),
+    (choice) =>
+      choice.toLowerCase() ===
+      String(value ?? "")
+        .trim()
+        .toLowerCase(),
   );
   return match ?? fallback;
 }
@@ -255,13 +262,39 @@ const MyEquipmentPage = () => {
     };
   }, []);
 
-  function handleAction(id: string, action: "view" | "update" | "delete") {
-    if (action === "delete") {
-      setEquipment((current) => current.filter((item) => item.id !== id));
+  async function handleAction(
+    id: string,
+    action: "view" | "update" | "delete",
+  ) {
+    if (action !== "delete") {
+      // TODO: route to the detail / edit screens once they exist.
+      console.log(`${action} equipment`, id);
       return;
     }
-    // TODO: route to the detail / edit screens once they exist.
-    console.log(`${action} equipment`, id);
+
+    // Optimistically drop the row, then reconcile with the API.
+    const previous = equipment;
+    const target = equipment.find((item) => item.id === id);
+    const label = target?.name ?? "This equipment";
+    setEquipment((current) => current.filter((item) => item.id !== id));
+
+    try {
+      await deleteproduct(id);
+      setError(null);
+      toast.add({
+        type: "success",
+        title: "Equipment deleted",
+        description: `${label} was removed from your listings.`,
+      });
+    } catch {
+      // Roll back so the row doesn't disappear when the delete failed.
+      setEquipment(previous);
+      toast.add({
+        type: "error",
+        title: "Couldn't delete equipment",
+        description: `${label} is still in your listings. Please try again.`,
+      });
+    }
   }
 
   return (
@@ -290,7 +323,9 @@ const MyEquipmentPage = () => {
             role="status"
             className="rounded-xl border border-dashed border-border px-6 py-14 text-center"
           >
-            <p className="font-medium text-foreground">Loading your equipment…</p>
+            <p className="font-medium text-foreground">
+              Loading your equipment…
+            </p>
             <p className="mt-1 text-sm text-muted-foreground">
               Fetching the latest listings.
             </p>
@@ -300,9 +335,7 @@ const MyEquipmentPage = () => {
             role="alert"
             className="rounded-xl border border-dashed border-border px-6 py-14 text-center"
           >
-            <p className="font-medium text-foreground">
-              Something went wrong
-            </p>
+            <p className="font-medium text-foreground">Something went wrong</p>
             <p className="mt-1 text-sm text-muted-foreground">{error}</p>
           </div>
         ) : equipment.length === 0 ? (

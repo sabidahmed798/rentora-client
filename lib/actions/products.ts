@@ -13,3 +13,13 @@ export  const createproduct = async (data: FormData) => {
    } );
    return res.json(); 
 }
+
+export const deleteproduct = async (productId: string) => {
+  const res = await fetch(`${BASE_URL}/product/${productId}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    throw new Error(`Delete failed with status ${res.status}`);
+  }
+  return res.json();
+};
