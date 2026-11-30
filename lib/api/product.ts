@@ -53,6 +53,12 @@ export type Product = {
   reviews?: number
   createdAt?: string
   updatedAt?: string
+  /** Listing owner. Optional — most backends don't expose it yet. */
+  owner?: {
+    name?: string
+    email?: string
+    avatar?: string
+  }
 }
 
 const toNumber = (value: string | number | undefined): number | null => {
