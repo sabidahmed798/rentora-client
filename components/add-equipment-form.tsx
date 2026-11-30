@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { CircleCheckIcon, ImageIcon } from "lucide-react";
 import { cn } from "cn";
@@ -45,6 +45,26 @@ const emptyPreview: Preview = {
   location: "",
   rentType: "Daily",
 };
+
+/** Empty is allowed (image is optional). Otherwise it must be an http(s) URL. */
+function validateImageUrl(value: string): string | null {
+  const trimmed = value.trim();
+
+  if (trimmed === "") return null;
+
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    return "Enter a full image URL, e.g. https://example.com/photo.jpg";
+  }
+
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    return "Image URL must start with http:// or https://";
+  }
+
+  return null;
+}
 
 function SectionHeading({
   number,
@@ -119,49 +139,24 @@ export function AddEquipmentForm() {
 
   const [preview, setPreview] = useState<Preview>(emptyPreview);
 
-  const [imageSrc, setImageSrc] = useState<string | null>(null);
+  const [imageUrl, setImageUrl] = useState("");
 
   const [imageError, setImageError] = useState<string | null>(null);
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    return () => {
-      if (imageSrc) {
-        URL.revokeObjectURL(imageSrc);
-      }
-    };
-  }, [imageSrc]);
-
-  function handleImageChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-
-    if (!file) return;
-
-    if (file.size > 5 * 1024 * 1024) {
-      event.target.value = "";
-      setImageError("Image must be 5MB or smaller.");
-      return;
-    }
-
-    if (imageSrc) {
-      URL.revokeObjectURL(imageSrc);
-    }
-
-    setImageError(null);
-    setImageSrc(URL.createObjectURL(file));
+  function handleImageUrlChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const value = event.target.value;
+    setImageUrl(value);
+    setImageError(validateImageUrl(value));
   }
 
   function resetForm() {
-    if (imageSrc) {
-      URL.revokeObjectURL(imageSrc);
-    }
-
     formRef.current?.reset();
 
     setPreview(emptyPreview);
-    setImageSrc(null);
+    setImageUrl("");
     setImageError(null);
     setError(null);
     setSubmitted(null);
@@ -173,14 +168,29 @@ export function AddEquipmentForm() {
     if (loading) return;
 
     setError(null);
-    setImageError(null);
-
-    if (imageError) return;
 
     const formData = new FormData(event.currentTarget);
 
     // Convert FormData into a normal JavaScript object
     const productData = Object.fromEntries(formData.entries());
+
+    // Validate and normalise the image URL before sending.
+    const imageValue =
+      typeof productData.image === "string" ? productData.image.trim() : "";
+    const urlError = validateImageUrl(imageValue);
+
+    if (urlError) {
+      setImageError(urlError);
+      return;
+    }
+
+    if (imageValue) {
+      productData.image = imageValue;
+    } else {
+      delete productData.image;
+    }
+
+    setImageError(null);
 
     console.log("Submitting product:", productData);
 
@@ -500,38 +510,53 @@ export function AddEquipmentForm() {
             Equipment image
           </h2>
 
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 px-4 py-7 text-center transition hover:border-primary/50 hover:bg-primary/10">
-            <input
-              type="file"
-              name="image"
-              accept="image/png,image/jpeg"
-              className="sr-only"
-              onChange={handleImageChange}
-            />
-
-            {imageSrc ? (
-              <img
-                src={imageSrc}
-                alt="Equipment preview"
-                className="h-28 w-full rounded-lg object-cover"
-              />
-            ) : (
-              <ImageIcon aria-hidden className="size-7 text-primary" />
-            )}
-
-            <span className="mt-2 text-sm font-medium text-foreground">
-              Click to upload image
-            </span>
-
-            <span className="mt-0.5 text-xs text-muted-foreground">
-              JPG, PNG, up to 5MB
-            </span>
+          <label htmlFor="equipment-image-url" className={labelClasses}>
+            Image URL
           </label>
 
-          {imageError && (
+          <div className="relative">
+            <ImageIcon
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+
+            <Input
+              id="equipment-image-url"
+              name="image"
+              type="url"
+              inputMode="url"
+              value={imageUrl}
+              onChange={handleImageUrlChange}
+              placeholder="https://example.com/equipment.jpg"
+              aria-invalid={imageError ? true : undefined}
+              className="pl-9"
+            />
+          </div>
+
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            Paste a direct link to a JPG or PNG image.
+          </p>
+
+          {imageError ? (
             <p role="alert" className="mt-2 text-xs text-destructive">
               {imageError}
             </p>
+          ) : imageUrl.trim() ? (
+            <img
+              src={imageUrl.trim()}
+              alt="Equipment preview"
+              onError={() =>
+                setImageError("That image couldn't be loaded from this URL.")
+              }
+              className="mt-3 h-28 w-full rounded-lg object-cover"
+            />
+          ) : (
+            <div className="mt-3 flex h-28 flex-col items-center justify-center rounded-lg border-2 border-dashed border-primary/30 bg-primary/5 text-center">
+              <ImageIcon aria-hidden className="size-7 text-primary" />
+              <span className="mt-1.5 text-xs text-muted-foreground">
+                Image preview appears here
+              </span>
+            </div>
           )}
         </section>
 
@@ -542,10 +567,13 @@ export function AddEquipmentForm() {
 
           <div className="overflow-hidden rounded-xl border border-border">
             <div className="relative flex aspect-[16/9] items-center justify-center bg-muted">
-              {imageSrc ? (
+              {!imageError && imageUrl.trim() ? (
                 <img
-                  src={imageSrc}
+                  src={imageUrl.trim()}
                   alt="Listing preview"
+                  onError={() =>
+                    setImageError("That image couldn't be loaded from this URL.")
+                  }
                   className="absolute inset-0 size-full object-cover"
                 />
               ) : (
