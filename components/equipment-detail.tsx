@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
@@ -100,6 +102,11 @@ type Booking = {
 };
 
 export function EquipmentDetail({ id }: { id: string }) {
+  const router = useRouter();
+
+  // Check logged-in user
+  const { data: session, isPending } = authClient.useSession();
+
   const [state, setState] = useState<State>({ status: "loading" });
 
   const [startDate, setStartDate] = useState("");
@@ -172,9 +179,7 @@ export function EquipmentDetail({ id }: { id: string }) {
       return product.imageUrl;
     }
 
-    return (
-      product.images?.find((entry) => typeof entry === "string") ?? null
-    );
+    return product.images?.find((entry) => typeof entry === "string") ?? null;
   }, [product]);
 
   const owner = product?.owner;
@@ -193,6 +198,18 @@ export function EquipmentDetail({ id }: { id: string }) {
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    // Login check
+    if (isPending) return;
+
+    // User is not logged in
+    if (!session) {
+      router.push(
+        `/login?redirect=/all-equipment/${product._id ?? product.id}`,
+      );
+      return;
+    }
+
     if (!product || !available) return;
 
     setFormError(null);
@@ -203,6 +220,7 @@ export function EquipmentDetail({ id }: { id: string }) {
     }
 
     const trimmedContact = contact.trim();
+
     if (trimmedContact.length < 6) {
       setFormError("Enter a contact number we can reach you on.");
       return;
@@ -214,12 +232,16 @@ export function EquipmentDetail({ id }: { id: string }) {
     }
 
     const parsed = Number(quantityInput);
+
     if (!Number.isFinite(parsed) || parsed < 1) {
       setFormError("Quantity must be at least 1.");
       return;
     }
+
     if (parsed > maxQuantity) {
-      setFormError(`Only ${maxQuantity} unit${maxQuantity === 1 ? "" : "s"} available.`);
+      setFormError(
+        `Only ${maxQuantity} unit${maxQuantity === 1 ? "" : "s"} available.`,
+      );
       return;
     }
 
@@ -256,9 +278,7 @@ export function EquipmentDetail({ id }: { id: string }) {
           <p className="font-medium text-foreground">
             Couldn&apos;t load this listing
           </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {state.message}
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{state.message}</p>
 
           <Link
             href="/all-equipment"
@@ -292,10 +312,7 @@ export function EquipmentDetail({ id }: { id: string }) {
                 className="size-full object-cover"
               />
             ) : (
-              <WrenchIcon
-                aria-hidden
-                className="size-16 text-primary/40"
-              />
+              <WrenchIcon aria-hidden className="size-16 text-primary/40" />
             )}
 
             <span
@@ -595,10 +612,14 @@ export function EquipmentDetail({ id }: { id: string }) {
 
                 <button
                   type="submit"
-                  disabled={!available}
+                  disabled={!available || isPending}
                   className="mt-4 h-11 w-full rounded-lg bg-primary text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50"
                 >
-                  Book now and pay
+                  {isPending
+                    ? "Checking login..."
+                    : !session
+                      ? "Login to Book"
+                      : "Book now and pay"}
                 </button>
 
                 <button

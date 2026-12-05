@@ -1,41 +1,45 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { AlertCircleIcon, LogInIcon } from "lucide-react"
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { AlertCircleIcon, LogInIcon } from "lucide-react";
 
-import { signIn } from "@/lib/auth-client"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { signIn } from "@/lib/auth-client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
-const labelClasses = "mb-1.5 block text-sm font-medium text-foreground"
+const labelClasses = "mb-1.5 block text-sm font-medium text-foreground";
 
 export function LoginForm() {
-  const router = useRouter()
-  const [error, setError] = useState<string | null>(null)
-  const [pending, setPending] = useState(false)
+  const searchParams = useSearchParams();
+  const redirect = searchParams.get("redirect") ?? "/";
+  console.log("redirect to", redirect);
+
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError(null)
-    setPending(true)
+    event.preventDefault();
+    setError(null);
+    setPending(true);
 
-    const formData = new FormData(event.currentTarget)
+    const formData = new FormData(event.currentTarget);
     const { error } = await signIn.email({
       email: String(formData.get("email") ?? ""),
       password: String(formData.get("password") ?? ""),
-    })
+    });
 
-    setPending(false)
+    setPending(false);
 
     if (error) {
-      setError(error.message ?? "Unable to sign in. Please try again.")
-      return
+      setError(error.message ?? "Unable to sign in. Please try again.");
+      return;
     }
 
-    router.push("/")
-    router.refresh()
+    router.push(redirect);
+    router.refresh();
   }
 
   return (
@@ -105,5 +109,5 @@ export function LoginForm() {
         </Link>
       </p>
     </form>
-  )
+  );
 }

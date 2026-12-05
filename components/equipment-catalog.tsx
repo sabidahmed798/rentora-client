@@ -90,7 +90,7 @@ const sectionLabel =
   "block text-xs font-semibold tracking-wider text-muted-foreground uppercase";
 
 const checkboxClasses =
-  "size-4 shrink-0 rounded border-input accent-[#3b2416] cursor-pointer";
+  "size-4 shrink-0 rounded border-input accent-[#d9f95f] cursor-pointer";
 
 /** Accepts a string, a `{ url }` object, or an array of either. */
 function resolveImage(product: Product): string | null {
@@ -181,9 +181,7 @@ function EquipmentCard({ item }: { item: EquipmentItem }) {
             item.available ? "bg-emerald-500" : "bg-muted-foreground/70",
           )}
         >
-          {item.available ? (
-            <CheckIcon aria-hidden className="size-3" />
-          ) : null}
+          {item.available ? <CheckIcon aria-hidden className="size-3" /> : null}
           {item.available ? "Available" : "Out of stock"}
         </span>
       </div>
@@ -216,10 +214,7 @@ function EquipmentCard({ item }: { item: EquipmentItem }) {
         )}
 
         <div className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-          <MapPinIcon
-            aria-hidden
-            className="size-4 shrink-0 text-[#e8834a]"
-          />
+          <MapPinIcon aria-hidden className="size-4 shrink-0 text-[#ec0800]" />
           <span className="truncate">{item.location}</span>
         </div>
 
@@ -234,7 +229,7 @@ function EquipmentCard({ item }: { item: EquipmentItem }) {
 
           <Link
             href={`/all-equipment/${item.id}`}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#2b1a10] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#3b2416]"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#4f46e5] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
           >
             View Details
             <ArrowRightIcon aria-hidden className="size-3.5" />
@@ -496,7 +491,7 @@ export function EquipmentCatalog() {
 
           <button
             type="submit"
-            className="my-1.5 shrink-0 rounded-lg bg-[#2b1a10] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#3b2416]"
+            className="my-1.5 shrink-0 rounded-lg bg-[#4f46e5] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#3b82f6]"
           >
             Search
           </button>
@@ -543,7 +538,7 @@ export function EquipmentCatalog() {
           className="rounded-xl border border-border bg-card p-5 lg:sticky lg:top-20 lg:self-start"
         >
           <div className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center rounded-md bg-[#e8834a]/10 text-[#e8834a]">
+            <span className="flex size-7 items-center justify-center rounded-md bg-white text-[#4f46e5]">
               <FunnelIcon aria-hidden className="size-4" />
             </span>
             <h2 className="font-semibold text-foreground">Filters</h2>

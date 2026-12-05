@@ -14,10 +14,10 @@ export default function Page() {
     <section className="bg-background">
       {/* Hero header */}
 
-      <div className="bg-[#3b2416]">
+      <div className="bg-[#4f46e5]">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-4 py-10 sm:px-6 lg:py-14">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.2em] text-[#e8834a] uppercase">
+            <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.2em] text-[#d9f95f] uppercase">
               <span aria-hidden className="h-px w-4 bg-[#e8834a]" />
               Explore &amp; Rent
               <span aria-hidden className="h-px w-4 bg-[#e8834a]" />

@@ -14,14 +14,18 @@ import { useRouter } from "next/navigation";
 const API_URL = "http://localhost:5000";
 
 const categories = [
-  "Earthmoving",
-  "Access",
-  "Concrete",
-  "Power",
-  "Tools",
-  "Other",
+  "Accessories",
+  "Audio",
+  "Computer Parts",
+  "Computers",
+  "Electronics",
+  "Furniture",
+  "Mobile",
+  "Networking",
+  "Office",
+  "Storage",
+  "Wearables",
 ];
-
 const conditions = ["Like new", "Good", "Fair"];
 const rentTypes = ["Daily", "Weekly", "Monthly"];
 
