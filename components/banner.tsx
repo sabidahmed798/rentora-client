@@ -27,7 +27,7 @@ const stats: { value: ReactNode; label: string }[] = [
 
 export function Banner() {
   return (
-    <section className="bg-background">
+    <section>
       <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:py-20">
         <div>
           <p className="mb-5 text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">

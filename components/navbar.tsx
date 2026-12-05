@@ -31,7 +31,7 @@ import {
 
 const navLinks = [
   { label: "Home", href: "/" },
-  { label: "AllEquipment", href: "/all-equipment" },
+  { label: "All Equipment", href: "/all-equipment" },
   { label: "How it works", href: "/how-it-works" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },

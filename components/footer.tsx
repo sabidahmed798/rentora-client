@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { useTheme } from "next-themes";
 import {
   ArrowRightIcon,
   ArrowUpIcon,
@@ -11,6 +12,9 @@ import {
   LayoutGridIcon,
   LinkIcon,
   MailIcon,
+  MoonIcon,
+  PaletteIcon,
+  SunIcon,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "cn";
@@ -109,6 +113,40 @@ function FooterLink({ href, label }: { href: string; label: string }) {
   );
 }
 
+function ThemeToggleButton() {
+  const { resolvedTheme, setTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
+
+  return (
+    <Button
+      type="button"
+      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+      onClick={() => setTheme(isDark ? "light" : "dark")}
+      className="inline-flex h-10 w-auto shrink-0 gap-2 rounded-lg bg-[#d9f95f] px-4 text-sm font-semibold text-[#0f1f14] hover:bg-[#cdf24a] hover:text-[#0f1f14] focus-visible:border-[#0f1f14]/30 focus-visible:ring-[#0f1f14]/30"
+    >
+      <SunIcon aria-hidden className="hidden size-4 dark:block" />
+      <MoonIcon aria-hidden className="size-4 dark:hidden" />
+      {isDark ? "Light mode" : "Dark mode"}
+    </Button>
+  );
+}
+
+function AppearanceColumn() {
+  return (
+    <div className="lg:border-l lg:border-white/10 lg:pl-7">
+      <ColumnHeading icon={PaletteIcon}>Appearance</ColumnHeading>
+
+      <p className="text-sm leading-relaxed text-white/60">
+        Switch between light and dark mode.
+      </p>
+
+      <div className="mt-4">
+        <ThemeToggleButton />
+      </div>
+    </div>
+  );
+}
+
 export function Footer() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "error" | "success">("idle");
@@ -132,7 +170,7 @@ export function Footer() {
   return (
     <footer className="bg-[#0f1f14] text-white">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-16">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1.3fr_1fr_1.4fr] lg:gap-x-0 lg:gap-y-12">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1.3fr_1fr_1.4fr_1fr] lg:gap-x-0 lg:gap-y-12">
           {/* Brand */}
           <div className="sm:col-span-2 lg:col-span-1 lg:pr-8">
             <Link
@@ -268,6 +306,9 @@ export function Footer() {
               </p>
             </form>
           </div>
+
+          {/* Appearance */}
+          <AppearanceColumn />
         </div>
 
         {/* Bottom bar */}
