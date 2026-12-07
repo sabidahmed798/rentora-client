@@ -28,6 +28,16 @@ function SidebarProvider({
 }: React.ComponentProps<"div"> & { defaultOpen?: boolean }) {
   const [open, setOpen] = React.useState(defaultOpen);
 
+  // Below `md` the sidebar renders as a fixed overlay with a backdrop, so
+  // starting open would cover the whole page on phones. Close it after
+  // hydration (not during, to avoid a server/client mismatch); desktop keeps
+  // the default of open.
+  React.useEffect(() => {
+    if (window.innerWidth < 768) {
+      setOpen(false);
+    }
+  }, []);
+
   const value = React.useMemo<SidebarContextValue>(
     () => ({ open, setOpen, toggle: () => setOpen((state) => !state) }),
     [open],

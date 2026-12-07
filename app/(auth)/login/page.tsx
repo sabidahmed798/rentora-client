@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { Suspense } from "react"
 
 import { LoginForm } from "@/components/login-form"
 
@@ -107,7 +108,10 @@ export default function Page() {
           </p>
 
           <div className="mt-8">
-            <LoginForm />
+            {/* useSearchParams() requires a Suspense boundary to prerender. */}
+            <Suspense fallback={null}>
+              <LoginForm />
+            </Suspense>
           </div>
         </div>
       </section>

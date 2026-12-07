@@ -93,10 +93,10 @@ export function LoginForm() {
         type="submit"
         size="lg"
         disabled={pending}
-        className="mt-6 h-11 w-full gap-2 bg-[#103527] px-6 text-white hover:bg-[#0c2a1e] hover:text-white focus-visible:border-white/30 focus-visible:ring-white/30"
+        className="mt-6 h-11 w-full gap-2 bg-[#4f46e5] px-6 text-white hover:bg-[#180ed2] hover:text-white focus-visible:border-white/30 focus-visible:ring-white/30"
       >
         <LogInIcon aria-hidden className="size-4" />
-        {pending ? "Signing in…" : "Sign in"}
+        {pending ? "Signing in…" : "Log In"}
       </Button>
 
       <p className="mt-5 text-center text-sm text-muted-foreground">

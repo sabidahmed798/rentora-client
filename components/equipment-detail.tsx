@@ -18,6 +18,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { getproduct, getproductById, type Product } from "@/lib/api/product";
+import { rentalDays } from "@/lib/api/rental";
+import { applyRental } from "@/lib/actions/rental";
 
 type State =
   | { status: "loading" }
@@ -42,21 +44,6 @@ async function loadProduct(id: string): Promise<Product> {
     if (!match) throw new Error("This listing is no longer available.");
     return match;
   }
-}
-
-/** Whole days between two `YYYY-MM-DD` strings, counting both ends. */
-function rentalDays(start: string, end: string): number | null {
-  if (!start || !end) return null;
-
-  const from = new Date(`${start}T00:00:00`);
-  const to = new Date(`${end}T00:00:00`);
-
-  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return null;
-
-  const diff = Math.round((to.getTime() - from.getTime()) / 86_400_000);
-  if (diff < 0) return null;
-
-  return diff + 1;
 }
 
 /** Billing unit noun for a rent type: Daily → "day", Weekly → "week". */
@@ -104,8 +91,13 @@ type Booking = {
 export function EquipmentDetail({ id }: { id: string }) {
   const router = useRouter();
 
-  // Check logged-in user
-  const { data: session, isPending } = authClient.useSession();
+  // Check logged-in user. better-auth's client session type collapses to
+  // `never` in this repo, so the shape is narrowed here (same workaround as
+  // app/components/DashboardSidber.tsx).
+  const { data: sessionData, isPending } = authClient.useSession();
+  const session = sessionData as {
+    user?: { id?: string; name?: string; email?: string };
+  } | null;
 
   const [state, setState] = useState<State>({ status: "loading" });
 
@@ -117,6 +109,7 @@ export function EquipmentDetail({ id }: { id: string }) {
   const [notes, setNotes] = useState("");
 
   const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [booking, setBooking] = useState<Booking | null>(null);
   const [wished, setWished] = useState(false);
 
@@ -185,36 +178,27 @@ export function EquipmentDetail({ id }: { id: string }) {
   const owner = product?.owner;
   const hasOwner = Boolean(owner?.name || owner?.email);
 
-  function resetBooking() {
+  /** Returns to the booking form, keeping what the user already filled in. */
+  function editBooking() {
     setBooking(null);
     setFormError(null);
-    setStartDate("");
-    setEndDate("");
-    setQuantityInput("1");
-    setContact("");
-    setAddress("");
-    setNotes("");
   }
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    // Login check
-    if (isPending) return;
+    if (isPending || submitting) return;
 
-    // User is not logged in
-    if (!session) {
-      router.push(
-        `/login?redirect=/all-equipment/${product._id ?? product.id}`,
-      );
-      return;
-    }
+    setFormError(null);
 
     if (!product || !available) return;
 
-    setFormError(null);
+    if (!startDate || !endDate) {
+      setFormError("Please select rental start and end dates.");
+      return;
+    }
 
-    if (startDate && endDate && days === null) {
+    if (days === null) {
       setFormError("End date must be on or after the start date.");
       return;
     }
@@ -222,7 +206,7 @@ export function EquipmentDetail({ id }: { id: string }) {
     const trimmedContact = contact.trim();
 
     if (trimmedContact.length < 6) {
-      setFormError("Enter a contact number we can reach you on.");
+      setFormError("Enter a valid contact number.");
       return;
     }
 
@@ -239,22 +223,77 @@ export function EquipmentDetail({ id }: { id: string }) {
     }
 
     if (parsed > maxQuantity) {
-      setFormError(
-        `Only ${maxQuantity} unit${maxQuantity === 1 ? "" : "s"} available.`,
+      setFormError(`Only ${maxQuantity} units available.`);
+      return;
+    }
+
+    if (!session) {
+      router.push(
+        `/login?redirect=/all-equipment/${product._id ?? product.id}`,
       );
       return;
     }
 
-    setBooking({
-      startDate,
-      endDate,
-      quantity: parsed,
-      contact: trimmedContact,
-      address: address.trim(),
-      notes: notes.trim(),
-      units,
-      total,
-    });
+    if (product.owner?.email && product.owner.email === session.user?.email) {
+      setFormError("You can't book your own listing.");
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      // Saves the booking to the database with payment still pending.
+      await applyRental({
+        // Renter — from the logged-in session.
+        userId: session.user?.id ?? "",
+        email: session.user?.email ?? "",
+        customerName: session.user?.name ?? "",
+
+        // Listing snapshot, copied so the dashboard needs no joins.
+        productId: product._id ?? product.id ?? "",
+        productName: product.name,
+        productImage: imageUrl,
+        productCategory: product.category,
+
+        // Owner — only present when the listing records one.
+        ownerEmail: product.owner?.email,
+        ownerName: product.owner?.name,
+
+        startDate,
+        endDate,
+        durationDays: days,
+        quantity: parsed,
+        units,
+        unitPrice: price,
+        total,
+
+        contact: trimmedContact,
+        address: address.trim(),
+        notes: notes.trim(),
+
+        status: "pending",
+        paymentStatus: "unpaid",
+      });
+
+      setBooking({
+        startDate,
+        endDate,
+        quantity: parsed,
+        contact: trimmedContact,
+        address: address.trim(),
+        notes: notes.trim(),
+        units,
+        total,
+      });
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : "Couldn't save your booking. Please try again.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   if (state.status === "loading") {
@@ -393,10 +432,11 @@ export function EquipmentDetail({ id }: { id: string }) {
                 </span>
 
                 <h2 className="mt-3 text-lg font-semibold text-foreground">
-                  Booking summary
+                  Booking saved
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Review your rental details before confirming with the owner.
+                  Your booking is stored and sent to the owner. Payment stays
+                  pending until the owner confirms.
                 </p>
 
                 <dl className="mt-4 space-y-2.5 border-t border-border pt-4 text-sm">
@@ -443,11 +483,18 @@ export function EquipmentDetail({ id }: { id: string }) {
                       ${booking.total}
                     </dd>
                   </div>
+
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted-foreground">Payment</dt>
+                    <dd className="font-medium text-amber-600 dark:text-amber-400">
+                      Pending
+                    </dd>
+                  </div>
                 </dl>
 
                 <button
                   type="button"
-                  onClick={resetBooking}
+                  onClick={editBooking}
                   className={cn(
                     buttonVariants({ variant: "outline" }),
                     "mt-4 h-11 w-full",
@@ -612,14 +659,16 @@ export function EquipmentDetail({ id }: { id: string }) {
 
                 <button
                   type="submit"
-                  disabled={!available || isPending}
+                  disabled={!available || isPending || submitting}
                   className="mt-4 h-11 w-full rounded-lg bg-primary text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50"
                 >
-                  {isPending
-                    ? "Checking login..."
-                    : !session
-                      ? "Login to Book"
-                      : "Book now and pay"}
+                  {submitting
+                    ? "Saving your booking..."
+                    : isPending
+                      ? "Checking login..."
+                      : !session
+                        ? "Login to Book"
+                        : "Book now and pay"}
                 </button>
 
                 <button
