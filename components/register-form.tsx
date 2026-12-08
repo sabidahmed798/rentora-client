@@ -1,15 +1,15 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { AlertCircleIcon, UserPlusIcon } from "lucide-react"
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AlertCircleIcon, UserPlusIcon } from "lucide-react";
 
-import { signUp } from "@/lib/auth-client"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { authClient, signUp } from "@/lib/auth-client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
-const labelClasses = "mb-1.5 block text-sm font-medium text-foreground"
+const labelClasses = "mb-1.5 block text-sm font-medium text-foreground";
 
 const roles = [
   {
@@ -27,46 +27,48 @@ const roles = [
     title: "Admin",
     description: "Manage the platform",
   },
-] as const
+] as const;
 
-type Role = (typeof roles)[number]["value"]
+type Role = (typeof roles)[number]["value"];
 
 export function RegisterForm() {
-  const router = useRouter()
-  const [error, setError] = useState<string | null>(null)
-  const [pending, setPending] = useState(false)
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError(null)
-    setPending(true)
+    event.preventDefault();
+    setError(null);
+    setPending(true);
 
-    const formData = new FormData(event.currentTarget)
-    const roleValue = String(formData.get("role") ?? "customer")
+    const formData = new FormData(event.currentTarget);
+    const roleValue = String(formData.get("role") ?? "customer");
     const payload = {
       name: String(formData.get("name") ?? ""),
       email: String(formData.get("email") ?? ""),
       password: String(formData.get("password") ?? ""),
-      role: roles.some((role) => role.value === roleValue) ? (roleValue as Role) : "customer",
-    }
+      role: roles.some((role) => role.value === roleValue)
+        ? (roleValue as Role)
+        : "customer",
+    };
 
-    console.log("[register] form payload:", payload)
+    console.log("[register] form payload:", payload);
 
-    const { data, error } = await signUp.email(payload)
+    const { data, error } = await signUp.email(payload);
 
-    console.log("[register] response:", { data, error })
+    console.log("[register] response:", { data, error });
 
-    setPending(false)
+    setPending(false);
 
     if (error) {
       setError(
-        error.message ?? "Unable to create your account. Please try again."
-      )
-      return
+        error.message ?? "Unable to create your account. Please try again.",
+      );
+      return;
     }
 
-    router.push("/")
-    router.refresh()
+    router.push("/");
+    router.refresh();
   }
 
   return (
@@ -166,6 +168,57 @@ export function RegisterForm() {
         {pending ? "Creating account…" : "Create account"}
       </Button>
 
+      {/* Google Sign In Button */}
+      <div className="mt-5">
+        <div className="relative mb-5">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t border-border" />
+          </div>
+
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-card px-3 text-muted-foreground">
+              Or continue with
+            </span>
+          </div>
+        </div>
+
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 w-full gap-3"
+          onClick={() =>
+            authClient.signIn.social({
+              provider: "google",
+              callbackURL: "/",
+            })
+          }
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 48 48"
+            className="size-5"
+          >
+            <path
+              fill="#EA4335"
+              d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"
+            />
+            <path
+              fill="#4285F4"
+              d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.72 7.18l7.28 5.65c4.25-3.92 7.48-9.72 7.48-17.3Z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M10.54 28.59A14.4 14.4 0 0 1 9.5 24c0-1.59.27-3.13.76-4.59l-7.7-5.97A23.9 23.9 0 0 0 0 24c0 3.86.93 7.5 2.56 10.56l7.98-5.97Z"
+            />
+            <path
+              fill="#34A853"
+              d="M24 48c6.47 0 11.9-2.13 15.86-5.8l-7.28-5.65c-2.02 1.35-4.6 2.15-8.58 2.15-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48Z"
+            />
+          </svg>
+          Sign in with Google
+        </Button>
+      </div>
+
       <p className="mt-5 text-center text-sm text-muted-foreground">
         Already have an account?{" "}
         <Link
@@ -176,5 +229,5 @@ export function RegisterForm() {
         </Link>
       </p>
     </form>
-  )
+  );
 }

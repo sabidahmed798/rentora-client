@@ -139,6 +139,23 @@ export const getproduct = async (query: ProductQuery = {}) => {
   return unwrapList(await res.json())
 }
 
+/**
+ * Featured listings for the homepage: approved (not pending/rejected) and
+ * ready to book (quantity > 0), newest first.
+ */
+export const getfeaturedequipment = async (limit = 6): Promise<Product[]> => {
+  const res = await fetch(
+    `${BASE_URL}/featured-equipment?limit=${encodeURIComponent(limit)}`,
+    { cache: "no-store" },
+  )
+
+  if (!res.ok) {
+    throw new Error(`Failed to load featured equipment (${res.status})`)
+  }
+
+  return unwrapList(await res.json())
+}
+
 export const getproductById = async (id: string): Promise<Product> => {
   const res = await fetch(`${BASE_URL}/product/${encodeURIComponent(id)}`, {
     cache: "no-store",

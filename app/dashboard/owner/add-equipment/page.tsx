@@ -32,7 +32,7 @@ const AddEquipmentPage = () => {
             Add equipment
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            List a new item for rent
+            List your equipment for rent
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">

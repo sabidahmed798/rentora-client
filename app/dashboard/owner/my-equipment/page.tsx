@@ -107,6 +107,15 @@ const columns = [
   "Actions",
 ] as const;
 
+// const columns = [
+//   "Construction Equipment",
+//   "Photography Equipment",
+//   "Vehicles & Transportation",
+//   "Agriculture Equipment",
+//   "Electronics",
+//   "Event Equipment",
+// ] as const;
+
 const actionClasses = {
   view: cn(
     "border-primary/40 text-primary hover:bg-primary/10 hover:text-primary",

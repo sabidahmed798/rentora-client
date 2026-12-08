@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { CircleCheckIcon, ImageIcon } from "lucide-react";
+import { CircleCheckIcon, ImageIcon, UploadIcon } from "lucide-react";
 import { cn } from "cn";
 
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -36,6 +36,10 @@ const selectClasses =
 
 const cardClasses = "rounded-2xl border border-border bg-card p-6";
 
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_IMAGE_DIMENSION = 1280;
+
 type Preview = {
   name: string;
   category: string;
@@ -50,24 +54,48 @@ const emptyPreview: Preview = {
   rentType: "Daily",
 };
 
-/** Empty is allowed (image is optional). Otherwise it must be an http(s) URL. */
-function validateImageUrl(value: string): string | null {
-  const trimmed = value.trim();
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Image failed to load"));
+    image.src = src;
+  });
+}
 
-  if (trimmed === "") return null;
+/**
+ * Downscale the picked file and re-encode it as a JPEG data URL so the JSON
+ * payload stays small enough for the server's body limit.
+ */
+async function fileToDataUrl(file: File): Promise<string> {
+  const objectUrl = URL.createObjectURL(file);
 
-  let url: URL;
   try {
-    url = new URL(trimmed);
-  } catch {
-    return "Enter a full image URL, e.g. https://example.com/photo.jpg";
-  }
+    const image = await loadImage(objectUrl);
 
-  if (url.protocol !== "http:" && url.protocol !== "https:") {
-    return "Image URL must start with http:// or https://";
-  }
+    const scale = Math.min(
+      1,
+      MAX_IMAGE_DIMENSION / Math.max(image.naturalWidth, image.naturalHeight),
+    );
+    const width = Math.max(1, Math.round(image.naturalWidth * scale));
+    const height = Math.max(1, Math.round(image.naturalHeight * scale));
 
-  return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas is not supported in this browser");
+
+    // Flatten transparency onto white so photos don't turn black.
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, width, height);
+    context.drawImage(image, 0, 0, width, height);
+
+    return canvas.toDataURL("image/jpeg", 0.82);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
 function SectionHeading({
@@ -81,7 +109,7 @@ function SectionHeading({
 }) {
   return (
     <div className="mb-5 flex items-start gap-3">
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+      <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">
         {number}
       </span>
 
@@ -135,6 +163,7 @@ function SegmentedControl({
 
 export function AddEquipmentForm() {
   const formRef = useRef<HTMLFormElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
   const [submitted, setSubmitted] = useState<Record<string, string> | null>(
@@ -143,24 +172,44 @@ export function AddEquipmentForm() {
 
   const [preview, setPreview] = useState<Preview>(emptyPreview);
 
-  const [imageUrl, setImageUrl] = useState("");
-
+  const [imageDataUrl, setImageDataUrl] = useState("");
+  const [imageProcessing, setImageProcessing] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  function handleImageUrlChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const value = event.target.value;
-    setImageUrl(value);
-    setImageError(validateImageUrl(value));
+  async function handleImageFile(file: File) {
+    setImageError(null);
+
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      setImageError("Upload a JPG, PNG or WEBP image.");
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_BYTES) {
+      setImageError("That image is over the 5MB limit.");
+      return;
+    }
+
+    try {
+      setImageProcessing(true);
+      setImageDataUrl(await fileToDataUrl(file));
+    } catch {
+      setImageError("That image couldn't be processed. Try another file.");
+    } finally {
+      setImageProcessing(false);
+    }
   }
 
   function resetForm() {
     formRef.current?.reset();
 
     setPreview(emptyPreview);
-    setImageUrl("");
+    setImageDataUrl("");
+    setImageProcessing(false);
+    setIsDragging(false);
     setImageError(null);
     setError(null);
     setSubmitted(null);
@@ -169,7 +218,7 @@ export function AddEquipmentForm() {
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (loading) return;
+    if (loading || imageProcessing) return;
 
     setError(null);
 
@@ -178,25 +227,10 @@ export function AddEquipmentForm() {
     // Convert FormData into a normal JavaScript object
     const productData = Object.fromEntries(formData.entries());
 
-    // Validate and normalise the image URL before sending.
-    const imageValue =
-      typeof productData.image === "string" ? productData.image.trim() : "";
-    const urlError = validateImageUrl(imageValue);
-
-    if (urlError) {
-      setImageError(urlError);
-      return;
+    // The image lives in state as a base64 data URL, not as a form field.
+    if (imageDataUrl) {
+      productData.image = imageDataUrl;
     }
-
-    if (imageValue) {
-      productData.image = imageValue;
-    } else {
-      delete productData.image;
-    }
-
-    setImageError(null);
-
-    console.log("Submitting product:", productData);
 
     try {
       setLoading(true);
@@ -278,10 +312,7 @@ export function AddEquipmentForm() {
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             href="/dashboard/owner/my-equipment"
-            className={cn(
-              buttonVariants({ size: "lg" }),
-              "h-11 rounded-lg bg-[#d9f95f] px-6 text-[#0f1f14] hover:bg-[#cdf24a]",
-            )}
+            className={buttonVariants({ size: "lg" })}
           >
             View my equipment
           </Link>
@@ -403,15 +434,25 @@ export function AddEquipmentForm() {
                 Rental price
               </label>
 
-              <Input
-                id="price"
-                name="price"
-                type="number"
-                min="0"
-                step="0.01"
-                required
-                placeholder="0.00"
-              />
+              <div className="relative">
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground"
+                >
+                  $
+                </span>
+
+                <Input
+                  id="price"
+                  name="price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  required
+                  placeholder="0.00"
+                  className="pl-7"
+                />
+              </div>
             </div>
 
             <div>
@@ -514,53 +555,91 @@ export function AddEquipmentForm() {
             Equipment image
           </h2>
 
-          <label htmlFor="equipment-image-url" className={labelClasses}>
-            Image URL
-          </label>
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label={
+              imageDataUrl ? "Change equipment image" : "Upload equipment image"
+            }
+            onClick={() => fileInputRef.current?.click()}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
+            onDragOver={(event) => {
+              event.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={(event) => {
+              const next = event.relatedTarget;
+              if (next instanceof Node && event.currentTarget.contains(next)) {
+                return;
+              }
+              setIsDragging(false);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              setIsDragging(false);
 
-          <div className="relative">
-            <ImageIcon
-              aria-hidden
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              const file = event.dataTransfer.files?.[0];
+              if (file) void handleImageFile(file);
+            }}
+            className={cn(
+              "group relative flex h-32 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-lg border-2 border-dashed px-4 text-center transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+              isDragging
+                ? "border-primary bg-primary/10"
+                : "border-primary/30 bg-primary/5 hover:border-primary/50 hover:bg-primary/10",
+            )}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void handleImageFile(file);
+                event.target.value = "";
+              }}
             />
 
-            <Input
-              id="equipment-image-url"
-              name="image"
-              type="url"
-              inputMode="url"
-              value={imageUrl}
-              onChange={handleImageUrlChange}
-              placeholder="https://example.com/equipment.jpg"
-              aria-invalid={imageError ? true : undefined}
-              className="pl-9"
-            />
+            {imageProcessing ? (
+              <span className="text-sm font-medium text-muted-foreground">
+                Processing image…
+              </span>
+            ) : imageDataUrl ? (
+              <>
+                <img
+                  src={imageDataUrl}
+                  alt="Selected equipment"
+                  className="absolute inset-0 size-full object-cover"
+                />
+
+                <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-sm font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
+                  Change image
+                </span>
+              </>
+            ) : (
+              <>
+                <UploadIcon aria-hidden className="size-5 text-primary" />
+
+                <span className="mt-1.5 text-sm font-medium text-foreground">
+                  Click to upload image
+                </span>
+
+                <span className="mt-0.5 text-xs text-muted-foreground">
+                  JPG, PNG or WEBP under 5MB
+                </span>
+              </>
+            )}
           </div>
 
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            Paste a direct link to a JPG or PNG image.
-          </p>
-
-          {imageError ? (
+          {imageError && (
             <p role="alert" className="mt-2 text-xs text-destructive">
               {imageError}
             </p>
-          ) : imageUrl.trim() ? (
-            <img
-              src={imageUrl.trim()}
-              alt="Equipment preview"
-              onError={() =>
-                setImageError("That image couldn't be loaded from this URL.")
-              }
-              className="mt-3 h-28 w-full rounded-lg object-cover"
-            />
-          ) : (
-            <div className="mt-3 flex h-28 flex-col items-center justify-center rounded-lg border-2 border-dashed border-primary/30 bg-primary/5 text-center">
-              <ImageIcon aria-hidden className="size-7 text-primary" />
-              <span className="mt-1.5 text-xs text-muted-foreground">
-                Image preview appears here
-              </span>
-            </div>
           )}
         </section>
 
@@ -570,43 +649,35 @@ export function AddEquipmentForm() {
           </p>
 
           <div className="overflow-hidden rounded-xl border border-border">
-            <div className="relative flex aspect-[16/9] items-center justify-center bg-muted">
-              {!imageError && imageUrl.trim() ? (
+            <div className="relative flex aspect-[16/9] items-center justify-center bg-primary/10">
+              {imageDataUrl ? (
                 <img
-                  src={imageUrl.trim()}
+                  src={imageDataUrl}
                   alt="Listing preview"
-                  onError={() =>
-                    setImageError("That image couldn't be loaded from this URL.")
-                  }
                   className="absolute inset-0 size-full object-cover"
                 />
               ) : (
-                <ImageIcon
-                  aria-hidden
-                  className="size-8 text-muted-foreground"
-                />
+                <ImageIcon aria-hidden className="size-8 text-primary" />
               )}
-
-              <span className="absolute top-2 left-2 rounded-md bg-primary px-2 py-0.5 text-[10px] font-medium text-primary-foreground">
-                {preview.category || "Category"}
-              </span>
-
-              <span className="absolute top-2 right-2 rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700">
-                Pending
-              </span>
             </div>
 
             <div className="p-3">
-              <p className="truncate text-sm font-semibold text-foreground">
+              <div className="flex items-center justify-between gap-2">
+                <span className="rounded-md bg-primary px-2 py-0.5 text-[10px] font-medium text-primary-foreground">
+                  {preview.category || "Category"}
+                </span>
+
+                <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700">
+                  Pending
+                </span>
+              </div>
+
+              <p className="mt-2 truncate text-sm font-semibold text-foreground">
                 {preview.name || "Equipment name"}
               </p>
 
               <p className="truncate text-xs text-muted-foreground">
-                {preview.location || "Location"}
-              </p>
-
-              <p className="mt-1.5 text-xs font-medium text-primary">
-                {preview.rentType}
+                {preview.location || "Location"} · {preview.rentType}
               </p>
             </div>
           </div>
@@ -621,7 +692,7 @@ export function AddEquipmentForm() {
           <Button
             type="submit"
             size="lg"
-            disabled={loading}
+            disabled={loading || imageProcessing}
             className="mt-4 h-11 w-full px-6"
           >
             {loading ? "Submitting..." : "Submit for approval"}
