@@ -8,7 +8,7 @@ import { MenuIcon, LogOutIcon, MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 // import { cn } from "@/lib/utils";
 
-import rentoraLogo from "../images/rentora.png.jpeg";
+import rentoraLogo from "../images/rentora.png.png.webp";
 
 // import {
 //   Sheet,
@@ -48,7 +48,7 @@ function RentoraLogo() {
       <Image
         src={rentoraLogo}
         alt="Rentora"
-        className="h-9 w-[126px] rounded-md object-cover object-[50%_57%]"
+        className="h-9 w-[90px] rounded-md object-cover object-[50%_57%]"
       />
     </Link>
   );
