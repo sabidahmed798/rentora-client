@@ -19,7 +19,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { getproduct, getproductById, type Product } from "@/lib/api/product";
 import { rentalDays } from "@/lib/api/rental";
+import { createCheckoutSession } from "@/lib/api/checkout";
 import { applyRental } from "@/lib/actions/rental";
+import { CheckoutButton } from "@/components/checkout-button";
 
 type State =
   | { status: "loading" }
@@ -86,7 +88,28 @@ type Booking = {
   notes: string;
   units: number;
   total: number;
+  /** Booking id from the backend, needed to reconcile payment on /success. */
+  rentalId?: string;
 };
+
+/**
+ * Pulls the new booking id out of the backend's insert response. The route
+ * answers with `{ _id, ...doc }`, but older builds replied with `insertedId`
+ * or plain text, so every shape is tolerated — a missing id only means /success
+ * cannot mark the booking paid, it must not break the payment itself.
+ */
+function extractRentalId(payload: unknown): string | undefined {
+  if (!payload || typeof payload !== "object") return undefined;
+
+  const record = payload as Record<string, unknown>;
+
+  for (const key of ["_id", "id", "insertedId"] as const) {
+    const value = record[key];
+    if (typeof value === "string" && value) return value;
+  }
+
+  return undefined;
+}
 
 export function EquipmentDetail({ id }: { id: string }) {
   const router = useRouter();
@@ -111,6 +134,7 @@ export function EquipmentDetail({ id }: { id: string }) {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [booking, setBooking] = useState<Booking | null>(null);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
   const [wished, setWished] = useState(false);
 
   useEffect(() => {
@@ -182,6 +206,7 @@ export function EquipmentDetail({ id }: { id: string }) {
   function editBooking() {
     setBooking(null);
     setFormError(null);
+    setPaymentError(null);
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -241,9 +266,12 @@ export function EquipmentDetail({ id }: { id: string }) {
 
     setSubmitting(true);
 
+    // Set once the browser is on its way to Stripe, so the submit button does
+    // not come back to life while the redirect is in flight.
+    let handedOff = false;
+
     try {
-      // Saves the booking to the database with payment still pending.
-      await applyRental({
+      const saved = await applyRental({
         // Renter — from the logged-in session.
         userId: session.user?.id ?? "",
         email: session.user?.email ?? "",
@@ -275,7 +303,7 @@ export function EquipmentDetail({ id }: { id: string }) {
         paymentStatus: "unpaid",
       });
 
-      setBooking({
+      const savedBooking: Booking = {
         startDate,
         endDate,
         quantity: parsed,
@@ -284,7 +312,32 @@ export function EquipmentDetail({ id }: { id: string }) {
         notes: notes.trim(),
         units,
         total,
-      });
+        rentalId: extractRentalId(saved),
+      };
+
+      // Hand the browser over to Stripe for the amount just booked.
+      try {
+        const url = await createCheckoutSession({
+          productName: product.name,
+          amountCents: Math.round(total * 100),
+          rentalId: savedBooking.rentalId,
+          startDate,
+          endDate,
+          quantity: parsed,
+        });
+
+        handedOff = true;
+        window.location.assign(url);
+      } catch (error) {
+        // The booking already exists, so offer a retry instead of the form —
+        // resubmitting would store a second booking for the same rental.
+        setPaymentError(
+          error instanceof Error
+            ? error.message
+            : "We couldn't start the payment.",
+        );
+        setBooking(savedBooking);
+      }
     } catch (error) {
       setFormError(
         error instanceof Error
@@ -292,7 +345,8 @@ export function EquipmentDetail({ id }: { id: string }) {
           : "Couldn't save your booking. Please try again.",
       );
     } finally {
-      setSubmitting(false);
+      // Keep the button disabled while the Stripe redirect is in flight.
+      if (!handedOff) setSubmitting(false);
     }
   }
 
@@ -435,8 +489,8 @@ export function EquipmentDetail({ id }: { id: string }) {
                   Booking saved
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Your booking is stored and sent to the owner. Payment stays
-                  pending until the owner confirms.
+                  Your booking is stored and sent to the owner. Complete the
+                  payment to confirm it.
                 </p>
 
                 <dl className="mt-4 space-y-2.5 border-t border-border pt-4 text-sm">
@@ -492,12 +546,31 @@ export function EquipmentDetail({ id }: { id: string }) {
                   </div>
                 </dl>
 
+                {paymentError && (
+                  <p
+                    role="alert"
+                    className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                  >
+                    {paymentError}
+                  </p>
+                )}
+
+                <CheckoutButton
+                  productName={product.name}
+                  amountCents={Math.round(booking.total * 100)}
+                  rentalId={booking.rentalId}
+                  startDate={booking.startDate}
+                  endDate={booking.endDate}
+                  quantity={booking.quantity}
+                  className="mt-4"
+                />
+
                 <button
                   type="button"
                   onClick={editBooking}
                   className={cn(
                     buttonVariants({ variant: "outline" }),
-                    "mt-4 h-11 w-full",
+                    "mt-2.5 h-11 w-full",
                   )}
                 >
                   Edit details

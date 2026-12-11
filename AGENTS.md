@@ -15,13 +15,15 @@ Single Next.js 16 (App Router) app, React 19, TypeScript, Tailwind v4. Not a mon
 ## Architecture
 
 - Paths: `app/` routes (route group `(auth)` for login/register), `components/` shared UI (primitives in `components/ui/`), `lib/` data + auth layer. `hooks/` contains only `.gitkeep` — don't import from it.
-- Import alias `@/*` → repo root (`@/lib/auth`, `@/components/ui/button`). The sidebar file is `app/components/DashboardSidber.tsx` — **misspelled as it currently stands**; don't "fix" the name without updating every import.
-- Root `app/layout.tsx` wraps **every** route in `Navbar` + `Footer` (dashboard pages included) and mounts `ThemeProvider`. `Toaster` is only mounted in `app/dashboard/layout.tsx`, so `toast.add(...)` renders nothing outside `/dashboard`.
+- Import alias `@/*` → repo root (`@/lib/auth`, `@/components/ui/button`). Two misspelled paths exist **as-is**: the sidebar file `app/components/DashboardSidber.tsx` and the rental page directory `app/dashboard/owner/rantal/` — don't "fix" either without updating every import.
+- Root `app/layout.tsx` wraps **every** route in `Navbar` + `Footer` (dashboard pages included) and mounts `ThemeProvider`. `Toaster` (Base UI toast from `@/components/ui/toast`, not sonner) is only mounted in `app/dashboard/layout.tsx`, so `toast.add(...)` renders nothing outside `/dashboard`.
 - Data access:
-  - `lib/api/product.ts` — reads (`getproduct`, `getproductById`, plus `buildProductQuery` for server-side filter/sort params) against `NEXT_PUBLIC_API_BASE_URL`, falling back to `http://localhost:5000`. The backend must be running separately to see data.
+  - `lib/api/product.ts` — reads (`getproduct`, `getproductById`, `getfeaturedequipment`, plus `buildProductQuery` for server-side filter/sort params) against `NEXT_PUBLIC_API_BASE_URL`, falling back to `http://localhost:5000`. The backend must be running separately to see data.
+  - `lib/api/rental.ts` — rental reads + payload normalizers (`getRentals`, `normalizeRentals`, `rentalDays`); `lib/actions/rental.ts` — `applyRental` (used by `components/equipment-detail.tsx`) and `getRentalById`.
   - `lib/actions/*.ts` — mutations, plain async functions (no `"use server"` directives anywhere). `createproduct` exists but is currently unused.
-  - Export names are oddly lowercase (`getproduct`, `createproduct`, `deleteproduct`) — imports depend on this casing; don't "fix" it.
+  - Export names in the **product** modules are oddly lowercase (`getproduct`, `createproduct`, `deleteproduct`, `getfeaturedequipment`) — imports depend on this casing; don't "fix" it. The rental modules use normal camelCase (`applyRental`, `getRentals`).
   - **Exception:** `components/add-equipment-form.tsx` hardcodes `http://localhost:5000` instead of using the env var.
+- Stripe checkout is **in progress** (as of writing, untracked/uncommitted — check `git status`): `lib/stripe.js` (plain JS, not TS, reads `STRIPE_SECRET_KEY`), `app/api/checkout_sessions/`, `app/success/`. Don't assume it's committed or complete.
 - Auth is **better-auth** with a MongoDB adapter:
   - Server: `lib/auth.ts` (`emailAndPassword`, Google `socialProviders`, `role` custom user field: `customer` | `owner` | `admin`).
   - Client: `lib/auth-client.ts` (`useSession`, `signIn`, `signUp`, `signOut`).
@@ -35,15 +37,16 @@ Single Next.js 16 (App Router) app, React 19, TypeScript, Tailwind v4. Not a mon
 - `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`
 - `BETTETR_AUTH_DB_URL` — **typo is intentional/real**: both `.env` and `lib/auth.ts` use this misspelled name. "Fixing" the spelling in one place breaks DB connection.
 - `NEXT_PUBLIC_API_BASE_URL` — backend API origin.
+- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — present, so Google sign-in is configured.
+- `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` / `STRIPE_SECRET_KEY` — present; `lib/stripe.js` reads the secret key server-side.
 - `lib/auth-client.ts` reads `NEXT_PUBLIC_BETTER_AUTH_URL`, which is **not** set in `.env` (only `BETTER_AUTH_URL` is), so the client falls back to same-origin. Keep this mismatch in mind if auth calls go to the wrong place.
-- `lib/auth.ts` also reads `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`, which are **not** in `.env` — Google social login will fail until they're added.
 
 ## Conventions worth keeping
 
 - Styling: Tailwind v4 configured purely via `@import "tailwindcss"` + `@theme` in `app/globals.css` (no `tailwind.config.js`). Dark mode via `next-themes` + the `.dark` class (`@custom-variant dark`).
 - UI primitives come from shadcn (`components/ui/`) using Base UI (`@base-ui/react`); extend those rather than hand-rolling variants. Use `class-variance-authority` for variants.
 - `cn` is imported from the **`cn` package directly** (`import { cn } from "cn"`) in nearly all files; `lib/utils.ts` only re-exports it. Either works — match whichever file you're editing.
-- Homepage is `app/page.tsx` → renders `Banner`, `WhyChoose`, `RecentlyAdded`, `HowItWorks`, `Testimonials` inside the root layout's `Navbar`/`Footer`.
+- Homepage is `app/page.tsx` → renders `Banner`, `FeaturedEquipment`, `WhyChoose`, `RecentlyAdded`, `HowItWorks`, `Testimonials` inside the root layout's `Navbar`/`Footer`.
 - Commits are short, informal, lowercase summaries (see `git log`); no CI workflows exist in this repo.
 
 <!-- BEGIN:nextjs-agent-rules -->

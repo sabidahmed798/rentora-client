@@ -16,7 +16,27 @@ export const auth = betterAuth({
               type: ['customer', 'owner', 'admin'],
               input: true,
               defaultValue: 'customer',
-            } 
+            } ,
+            premium: {
+type: "boolean",
+required: false,
+defaultValue: false,
+input: false, // security: যাতে কেউ API কল করে নিজেকে premium বানাতে না পারে
+
+},
+            // Written from /dashboard/profile via authClient.updateUser().
+            phone: {
+              type: "string",
+              required: false,
+              defaultValue: "",
+              input: true,
+            },
+            address: {
+              type: "string",
+              required: false,
+              defaultValue: "",
+              input: true,
+            },
         }
     },
 

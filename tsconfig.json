@@ -34,7 +34,7 @@
     "**/*.mts",
     "**/*.ts",
     "**/*.tsx"
-  ],
+, "app/api/checkout_sessions/route.jsx"  ],
   "exclude": [
     "node_modules"
   ]
