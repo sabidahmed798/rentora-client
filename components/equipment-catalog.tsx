@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowRightIcon,
   ArrowUpFromLineIcon,
@@ -35,6 +36,8 @@ import {
   type ProductQuery,
   type SortOption,
 } from "@/lib/api/product";
+import { authClient } from "@/lib/auth-client";
+import { useFavorites } from "@/lib/favorites";
 
 export type EquipmentItem = {
   id: string;
@@ -142,7 +145,31 @@ function normalizeProduct(product: Product): EquipmentItem {
 
 function EquipmentCard({ item }: { item: EquipmentItem }) {
   const Icon = categoryIcons[item.category] ?? BoxesIcon;
-  const [wished, setWished] = useState(false);
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // Favorites are stored per customer, so the heart needs the session
+  // identity before it can write anything.
+  const { data: sessionData, isPending } = authClient.useSession();
+  const session = sessionData as
+    | { user?: { id?: string; email?: string } }
+    | null;
+  const owner = session?.user?.id ?? session?.user?.email ?? null;
+
+  const { has, toggle } = useFavorites(owner);
+  const wished = has(item.id);
+
+  function onToggleFavorite() {
+    // Session still resolving — don't guess at an identity.
+    if (isPending) return;
+
+    if (!owner) {
+      router.push(`/login?redirect=${encodeURIComponent(pathname)}`);
+      return;
+    }
+
+    toggle(item.id);
+  }
 
   return (
     <li className="flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-shadow hover:shadow-lg">
@@ -162,7 +189,7 @@ function EquipmentCard({ item }: { item: EquipmentItem }) {
 
         <button
           type="button"
-          onClick={() => setWished((current) => !current)}
+          onClick={onToggleFavorite}
           aria-pressed={wished}
           aria-label={
             wished ? `Remove ${item.name} from wishlist` : `Save ${item.name}`

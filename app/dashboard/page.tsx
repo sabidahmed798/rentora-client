@@ -1,21 +1,21 @@
-import type { Metadata } from "next"
-import { headers } from "next/headers"
-import { redirect } from "next/navigation"
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
-import { auth } from "@/lib/auth"
+import { auth } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Dashboard",
   description: "Manage your Rentora account.",
-}
+};
 
 export default async function DashboardPage() {
   const session = await auth.api.getSession({
     headers: await headers(),
-  })
+  });
 
   if (!session) {
-    redirect("/login")
+    redirect("/login");
   }
 
   return (
@@ -35,5 +35,5 @@ export default async function DashboardPage() {
         </p>
       </div>
     </section>
-  )
+  );
 }

@@ -21,6 +21,7 @@ import { getproduct, getproductById, type Product } from "@/lib/api/product";
 import { rentalDays } from "@/lib/api/rental";
 import { createCheckoutSession } from "@/lib/api/checkout";
 import { applyRental } from "@/lib/actions/rental";
+import { useFavorites } from "@/lib/favorites";
 import { CheckoutButton } from "@/components/checkout-button";
 
 type State =
@@ -135,7 +136,12 @@ export function EquipmentDetail({ id }: { id: string }) {
   const [submitting, setSubmitting] = useState(false);
   const [booking, setBooking] = useState<Booking | null>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
-  const [wished, setWished] = useState(false);
+
+  // Favorites are stored per customer, so the heart needs the session
+  // identity before it can write anything. (`owner` below is the listing's
+  // owner — a different thing entirely.)
+  const favoriteOwner = session?.user?.id ?? session?.user?.email ?? null;
+  const { has, toggle } = useFavorites(favoriteOwner);
 
   useEffect(() => {
     let cancelled = false;
@@ -173,6 +179,24 @@ export function EquipmentDetail({ id }: { id: string }) {
   );
 
   const product = state.status === "ready" ? state.product : null;
+
+  const wished = has(product?._id ?? product?.id ?? "");
+
+  /** Saves or unsaves this listing, routing signed-out visitors to login. */
+  function onToggleFavorite() {
+    // Session still resolving — don't guess at an identity.
+    if (isPending) return;
+
+    if (!favoriteOwner) {
+      router.push(
+        `/login?redirect=${encodeURIComponent(`/all-equipment/${id}`)}`,
+      );
+      return;
+    }
+
+    const productId = product?._id ?? product?.id;
+    if (productId) toggle(productId);
+  }
 
   const quantity = product ? Number(product.quantity) : 0;
   const available = Number.isFinite(quantity) && quantity > 0;
@@ -746,7 +770,7 @@ export function EquipmentDetail({ id }: { id: string }) {
 
                 <button
                   type="button"
-                  onClick={() => setWished((current) => !current)}
+                  onClick={onToggleFavorite}
                   aria-pressed={wished}
                   className={cn(
                     buttonVariants({ variant: "outline" }),

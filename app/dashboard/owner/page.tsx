@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangleIcon,
@@ -32,8 +32,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { getproduct, type Product } from "@/lib/api/product";
-import { getRentals, type Rental } from "@/lib/api/rental";
+import type { Product } from "@/lib/api/product";
+import type { Rental } from "@/lib/api/rental";
+import {
+  loadDashboardData,
+  peekDashboardData,
+  type DashboardData,
+} from "@/lib/dashboard-data";
 import { ownedProducts, ownedRentals, toText } from "@/lib/owner-scope";
 
 // better-auth's client session type collapses to `never` in this repo, so the
@@ -396,61 +401,133 @@ function EmptyRow({ message }: { message: string }) {
   );
 }
 
+/** A grey block that mirrors the shape of the real content behind it. */
+function Pulse({
+  className,
+}: {
+  className: string;
+}) {
+  return <div className={cn("animate-pulse rounded bg-muted", className)} />;
+}
+
+/**
+ * Layout-shaped placeholder for the first load. The hero above it is static,
+ * so the page reads as "here is your dashboard, numbers incoming" instead of
+ * stalling on a single centred spinner.
+ */
+function DashboardSkeleton() {
+  return (
+    <div role="status" aria-busy="true" className="space-y-4">
+      <span className="sr-only">Loading your dashboard…</span>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((tile) => (
+          <div
+            key={tile}
+            className="rounded-xl border border-border bg-card p-4"
+          >
+            <div className="flex items-center gap-2">
+              <Pulse className="size-4" />
+              <Pulse className="h-3 w-24" />
+            </div>
+            <Pulse className="mt-3 h-7 w-20" />
+          </div>
+        ))}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((chip) => (
+          <div
+            key={chip}
+            className="rounded-lg border border-border px-3 py-2.5"
+          >
+            <Pulse className="h-4 w-28" />
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-xl border border-border bg-card p-5">
+        <Pulse className="h-4 w-48" />
+        <Pulse className="mt-4 h-[200px] w-full rounded-md" />
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {[0, 1].map((card) => (
+          <div key={card} className="rounded-xl border border-border bg-card p-5">
+            <Pulse className="h-4 w-32" />
+            <div className="mt-4 space-y-3">
+              {[0, 1, 2, 3].map((row) => (
+                <div key={row} className="flex items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <Pulse className="h-3.5 w-32" />
+                    <Pulse className="mt-1.5 h-3 w-24" />
+                  </div>
+                  <Pulse className="h-5 w-14 shrink-0" />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const OwnerOverviewPage = () => {
   const { data: sessionData, isPending } = useSession();
   const session = sessionData as { user?: SessionUser } | null;
   const user = session?.user;
+  const userId = user?.id;
+  const userEmail = user?.email;
 
-  const [overview, setOverview] = useState<Overview | null>(null);
-  const [loading, setLoading] = useState(true);
+  // Start from the last bundle we fetched, so a revisit paints instantly
+  // while the effect below revalidates it in the background.
+  const [data, setData] = useState<DashboardData | null>(() =>
+    peekDashboardData(),
+  );
   const [error, setError] = useState<string | null>(null);
   const [metric, setMetric] = useState<Metric>("revenue");
 
-  const scopeKeyRef = useRef<string | null>(null);
-
+  // Fetch on mount rather than after the session resolves: the network and
+  // auth round-trips then overlap instead of running one after the other.
   useEffect(() => {
-    const account = user;
-
-    if (!account?.id) {
-      if (!isPending) {
-        setLoading(false);
-        setError("Sign in to see your owner dashboard.");
-      }
-      return;
-    }
-
-    const key = `${account.id}:${account.email ?? ""}`;
-    if (scopeKeyRef.current === key) return;
-    scopeKeyRef.current = key;
-
     let cancelled = false;
 
-    const fetchOverview = async () => {
+    const fetchData = async () => {
       try {
-        const [products, rentals] = await Promise.all([
-          getproduct(),
-          getRentals(),
-        ]);
+        const bundle = await loadDashboardData();
 
         if (!cancelled) {
-          setOverview(buildOverview(products, rentals, account));
+          setData(bundle);
           setError(null);
         }
       } catch {
         if (!cancelled) {
           setError("We couldn't load your dashboard. Please try again.");
         }
-      } finally {
-        if (!cancelled) setLoading(false);
       }
     };
 
-    fetchOverview();
+    fetchData();
 
     return () => {
       cancelled = true;
     };
-  }, [user, isPending]);
+  }, []);
+
+  // Scoping happens here instead of inside the fetch, so the numbers appear
+  // as soon as the session lands — even if the data arrived first.
+  const overview = useMemo(() => {
+    if (!data || (!userId && !userEmail)) return null;
+
+    return buildOverview(data.products, data.rentals, {
+      id: userId,
+      email: userEmail,
+    });
+  }, [data, userId, userEmail]);
+
+  const signedOut = !isPending && !userId && !userEmail;
+  const loading = !signedOut && !error && overview === null;
 
   const chartPoints = useMemo(
     () =>
@@ -458,11 +535,13 @@ const OwnerOverviewPage = () => {
     [overview, metric],
   );
 
+  // Content only renders once there is an overview, so these never fall back
+  // to "—" on a warm cache.
   const display = (value: number) =>
-    loading ? "…" : overview ? value.toLocaleString() : "—";
+    overview ? value.toLocaleString() : "…";
 
   const money = (value: number) =>
-    loading ? "…" : overview ? `$${value.toLocaleString()}` : "—";
+    overview ? `$${value.toLocaleString()}` : "…";
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 px-4 py-6 sm:px-6 sm:py-8">
@@ -489,15 +568,15 @@ const OwnerOverviewPage = () => {
       </section>
 
       {loading ? (
-        <div
-          role="status"
-          className="rounded-xl border border-dashed border-border px-6 py-14 text-center"
-        >
+        <DashboardSkeleton />
+      ) : signedOut ? (
+        <div className="rounded-xl border border-dashed border-border px-6 py-14 text-center">
           <p className="font-medium text-foreground">
-            Loading your dashboard…
+            Sign in to see your owner dashboard
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Fetching listings, bookings, and earnings.
+            Your listings, bookings, and earnings appear here once you&apos;re
+            logged in.
           </p>
         </div>
       ) : error ? (
@@ -542,9 +621,9 @@ const OwnerOverviewPage = () => {
               label="Total Bookings"
               value={display(overview?.bookings ?? 0)}
               hint={
-                loading
-                  ? "…"
-                  : `${overview?.pendingBookings ?? 0} Pending`
+                overview
+                  ? `${overview.pendingBookings} Pending`
+                  : "…"
               }
               hintClass="text-amber-600 dark:text-amber-400"
             />

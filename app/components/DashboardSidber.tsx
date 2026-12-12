@@ -33,6 +33,7 @@ export const menuItemsByRole: Record<UserRole, MenuItem[]> = {
     { label: "Overview", href: "/dashboard/customer" },
     { label: "All Equipment", href: "/all-equipment" },
     { label: "My Rentals", href: "/dashboard/customer/rentals" },
+    { label: "Favorites", href: "/dashboard/customer/favorites" },
     { label: "My Profile", href: "/dashboard/profile" },
   ],
   admin: [
