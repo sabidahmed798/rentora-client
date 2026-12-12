@@ -23,3 +23,30 @@ export const deleteproduct = async (productId: string) => {
   }
   return res.json();
 };
+
+/**
+ * `PATCH /product/:id` — writes the admin edit form back to the listing.
+ *
+ * The backend whitelists the keys it will set (listing details, numeric
+ * price/quantity and `status`), answers 400 for an empty name/category or a
+ * bad number/status, and 404 for an unknown id — all of which surface here
+ * as a thrown error so the caller can roll its optimistic update back.
+ */
+export const updateProduct = async (
+  productId: string,
+  patch: Record<string, unknown>,
+) => {
+  const res = await fetch(`${BASE_URL}/product/${encodeURIComponent(productId)}`, {
+    method: "PATCH",
+    headers: {
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(patch),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Update failed with status ${res.status}`);
+  }
+
+  return res.json();
+};

@@ -45,19 +45,58 @@ export const menuItemsByRole: Record<UserRole, MenuItem[]> = {
   ],
 };
 
+/** How the signed-in account's role reads under the avatar. */
+const roleLabelsByRole: Record<UserRole, string> = {
+  admin: "Admin",
+  customer: "Customer",
+  owner: "Owner",
+};
+
 export function DashboardSidebar() {
   const { data: session } = useSession();
   const pathname = usePathname();
 
-  const role = (session as { user?: { role?: string } } | null)?.user?.role;
+  const user = (
+    session as {
+      user?: { name?: string; email?: string; role?: string };
+    } | null
+  )?.user;
+  const role = user?.role;
   const menuItems: MenuItem[] =
     role && role in menuItemsByRole
       ? menuItemsByRole[role as UserRole]
       : [];
 
+  const displayName = user?.name?.trim() || user?.email || "Guest";
+  const initials =
+    displayName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase() || "G";
+  const roleLabel =
+    role && role in roleLabelsByRole ? roleLabelsByRole[role as UserRole] : "";
+
   return (
     <Sidebar>
-      <SidebarHeader />
+      <SidebarHeader>
+        <div className="flex flex-col items-center gap-1.5 px-2 py-4 text-center">
+          <span
+            aria-hidden
+            className="flex size-12 items-center justify-center rounded-full bg-gradient-to-br from-[#a855f7] to-[#7c3aed] text-base font-semibold text-white"
+          >
+            {initials}
+          </span>
+          <p className="max-w-full truncate text-sm font-semibold text-foreground">
+            {displayName}
+          </p>
+          {roleLabel ? (
+            <p className="text-xs text-muted-foreground">{roleLabel}</p>
+          ) : null}
+        </div>
+      </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
