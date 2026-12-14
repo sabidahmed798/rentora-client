@@ -1,12 +1,16 @@
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
+import { getTokenFromClient } from "@/lib/getTokenFromClient";
+
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
 
 
 export  const createproduct = async (data: FormData) => {
+  const token = await getTokenFromClient().catch(() => null);
+
    const res = await fetch(`${BASE_URL}/product`,{
     method: "POST",
     headers: {
         'content-type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify(data),
 
@@ -15,8 +19,11 @@ export  const createproduct = async (data: FormData) => {
 }
 
 export const deleteproduct = async (productId: string) => {
+  const token = await getTokenFromClient().catch(() => null);
+
   const res = await fetch(`${BASE_URL}/product/${productId}`, {
     method: "DELETE",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!res.ok) {
     throw new Error(`Delete failed with status ${res.status}`);
@@ -36,10 +43,13 @@ export const updateProduct = async (
   productId: string,
   patch: Record<string, unknown>,
 ) => {
+  const token = await getTokenFromClient().catch(() => null);
+
   const res = await fetch(`${BASE_URL}/product/${encodeURIComponent(productId)}`, {
     method: "PATCH",
     headers: {
       "content-type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify(patch),
   });

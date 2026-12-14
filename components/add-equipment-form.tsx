@@ -10,8 +10,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { useRouter } from "next/navigation";
+import { getTokenFromClient } from "@/lib/getTokenFromClient";
 
-const API_URL = "http://localhost:5000";
+const API_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
 
 const categories = [
   "Accessories",
@@ -235,10 +237,15 @@ export function AddEquipmentForm() {
     try {
       setLoading(true);
 
+      // The backend requires an owner JWT — attach it so the server can
+      // stamp ownership from the verified identity, not the form.
+      const token = await getTokenFromClient().catch(() => null);
+
       const response = await fetch(`${API_URL}/product`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify(productData),
       });

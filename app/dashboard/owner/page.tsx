@@ -227,7 +227,8 @@ function StatTile({
 }
 
 const chipTones = {
-  green: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400",
+  green:
+    "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400",
   amber:
     "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400",
   red: "border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400",
@@ -321,7 +322,7 @@ function RevenueChart({
                   className="flex h-full min-w-0 flex-1 items-end"
                 >
                   <div
-                    className="w-full rounded-t-md bg-[#f4590c]"
+                    className="w-full rounded-t-md bg-[#1a5c24]"
                     style={{
                       height: `${value > 0 ? Math.max(height, 3) : 0}%`,
                     }}
@@ -364,12 +365,10 @@ const listingStatusStyles: Record<string, string> = {
 const rentalStatusStyles: Record<string, string> = {
   pending:
     "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
-  confirmed:
-    "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400",
+  confirmed: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400",
   completed:
     "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
-  cancelled:
-    "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400",
+  cancelled: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400",
 };
 
 function StatusBadge({
@@ -402,11 +401,7 @@ function EmptyRow({ message }: { message: string }) {
 }
 
 /** A grey block that mirrors the shape of the real content behind it. */
-function Pulse({
-  className,
-}: {
-  className: string;
-}) {
+function Pulse({ className }: { className: string }) {
   return <div className={cn("animate-pulse rounded bg-muted", className)} />;
 }
 
@@ -453,7 +448,10 @@ function DashboardSkeleton() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         {[0, 1].map((card) => (
-          <div key={card} className="rounded-xl border border-border bg-card p-5">
+          <div
+            key={card}
+            className="rounded-xl border border-border bg-card p-5"
+          >
             <Pulse className="h-4 w-32" />
             <div className="mt-4 space-y-3">
               {[0, 1, 2, 3].map((row) => (
@@ -530,15 +528,13 @@ const OwnerOverviewPage = () => {
   const loading = !signedOut && !error && overview === null;
 
   const chartPoints = useMemo(
-    () =>
-      (overview?.months ?? []).filter((point) => point[metric] > 0),
+    () => (overview?.months ?? []).filter((point) => point[metric] > 0),
     [overview, metric],
   );
 
   // Content only renders once there is an overview, so these never fall back
   // to "—" on a warm cache.
-  const display = (value: number) =>
-    overview ? value.toLocaleString() : "…";
+  const display = (value: number) => (overview ? value.toLocaleString() : "…");
 
   const money = (value: number) =>
     overview ? `$${value.toLocaleString()}` : "…";
@@ -554,8 +550,8 @@ const OwnerOverviewPage = () => {
         </p>
       </div>
 
-      <section className="rounded-2xl bg-[#4a2b1a] px-6 py-7 sm:px-8">
-        <p className="text-[11px] font-semibold tracking-[0.15em] text-[#f97316] uppercase">
+      <section className="rounded-2xl bg-[#4f46e5] px-6 py-7 sm:px-8">
+        <p className="text-[11px] font-semibold tracking-[0.15em] text-[#21e53b] uppercase">
           Owner Dashboard
         </p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -620,11 +616,7 @@ const OwnerOverviewPage = () => {
               iconClass="text-amber-600"
               label="Total Bookings"
               value={display(overview?.bookings ?? 0)}
-              hint={
-                overview
-                  ? `${overview.pendingBookings} Pending`
-                  : "…"
-              }
+              hint={overview ? `${overview.pendingBookings} Pending` : "…"}
               hintClass="text-amber-600 dark:text-amber-400"
             />
           </div>

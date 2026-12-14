@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { useTheme } from "next-themes";
 import {
   ArrowRightIcon,
   ArrowUpIcon,
@@ -12,9 +11,6 @@ import {
   LayoutGridIcon,
   LinkIcon,
   MailIcon,
-  MoonIcon,
-  PaletteIcon,
-  SunIcon,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "cn";
@@ -91,8 +87,8 @@ function ColumnHeading({
   children: ReactNode;
 }) {
   return (
-    <h2 className="mb-5 flex items-center gap-2.5 text-base font-semibold text-white">
-      <Icon aria-hidden className="size-5 shrink-0 text-[#d9f95f]" />
+    <h2 className="mb-5 flex items-center gap-2.5 text-base font-semibold text-[#0f1f14]">
+      <Icon aria-hidden className="size-5 shrink-0 text-[#4d7c0f]" />
       {children}
     </h2>
   );
@@ -102,48 +98,14 @@ function FooterLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-2 text-sm text-white/70 transition-colors hover:text-[#d9f95f]"
+      className="inline-flex items-center gap-2 text-sm text-[#0f1f14]/70 transition-colors hover:text-[#0f1f14]"
     >
       <ChevronRightIcon
         aria-hidden
-        className="size-4 shrink-0 text-[#d9f95f]"
+        className="size-4 shrink-0 text-[#4d7c0f]"
       />
       {label}
     </Link>
-  );
-}
-
-function ThemeToggleButton() {
-  const { resolvedTheme, setTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
-
-  return (
-    <Button
-      type="button"
-      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
-      onClick={() => setTheme(isDark ? "light" : "dark")}
-      className="inline-flex h-10 w-auto shrink-0 gap-2 rounded-lg bg-[#d9f95f] px-4 text-sm font-semibold text-[#0f1f14] hover:bg-[#cdf24a] hover:text-[#0f1f14] focus-visible:border-[#0f1f14]/30 focus-visible:ring-[#0f1f14]/30"
-    >
-      <SunIcon aria-hidden className="hidden size-4 dark:block" />
-      <MoonIcon aria-hidden className="size-4 dark:hidden" />
-      {isDark ? "Light mode" : "Dark mode"}
-    </Button>
-  );
-}
-
-function AppearanceColumn() {
-  return (
-    <div className="lg:border-l lg:border-white/10 lg:pl-7">
-      <ColumnHeading icon={PaletteIcon}>Appearance</ColumnHeading>
-
-      <p className="text-sm leading-relaxed text-white/60">
-        Switch between light and dark mode.
-      </p>
-
-      <div className="mt-4">
-        <ThemeToggleButton />
-      </div>
-    </div>
   );
 }
 
@@ -168,9 +130,9 @@ export function Footer() {
   }
 
   return (
-    <footer className="bg-[#0f1f14] text-white">
+    <footer className="bg-white text-[#0f1f14]">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-16">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1.3fr_1fr_1.4fr_1fr] lg:gap-x-0 lg:gap-y-12">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1.3fr_1fr_1.4fr] lg:gap-x-0 lg:gap-y-12">
           {/* Brand */}
           <div className="sm:col-span-2 lg:col-span-1 lg:pr-8">
             <Link
@@ -182,16 +144,16 @@ export function Footer() {
                 <HardHatIcon aria-hidden className="size-5" />
               </span>
               <span className="text-3xl leading-none font-bold tracking-tight">
-                Rent<span className="text-[#d9f95f]">ora</span>
+                Rent<span className="text-[#4d7c0f]">ora</span>
               </span>
             </Link>
 
-            <p className="mt-4 text-sm font-medium italic text-white/90">
+            <p className="mt-4 text-sm font-medium italic text-[#0f1f14]/90">
               Rent the right equipment. Get the job done.
             </p>
             <div aria-hidden className="mt-3 h-0.5 w-14 rounded-full bg-[#d9f95f]" />
 
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/60">
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-[#0f1f14]/60">
               We connect equipment owners with customers, making rentals easy,
               secure and affordable.
             </p>
@@ -204,7 +166,7 @@ export function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={social.label}
-                  className="flex size-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-[#d9f95f] hover:text-[#0f1f14] focus-visible:ring-3 focus-visible:ring-[#d9f95f]/50 focus-visible:outline-none"
+                  className="flex size-10 items-center justify-center rounded-full bg-[#0f1f14]/5 text-[#0f1f14] transition-colors hover:bg-[#d9f95f] hover:text-[#0f1f14] focus-visible:ring-3 focus-visible:ring-[#0f1f14]/30 focus-visible:outline-none"
                 >
                   <svg
                     aria-hidden
@@ -219,7 +181,7 @@ export function Footer() {
           </div>
 
           {/* Quick Links */}
-          <div className="lg:border-l lg:border-white/10 lg:px-7">
+          <div className="lg:border-l lg:border-[#0f1f14]/10 lg:px-7">
             <ColumnHeading icon={LinkIcon}>Quick Links</ColumnHeading>
             <ul className="space-y-3">
               {quickLinks.map((link) => (
@@ -231,7 +193,7 @@ export function Footer() {
           </div>
 
           {/* Equipment Categories */}
-          <div className="lg:border-l lg:border-white/10 lg:px-7">
+          <div className="lg:border-l lg:border-[#0f1f14]/10 lg:px-7">
             <ColumnHeading icon={LayoutGridIcon}>
               Equipment Categories
             </ColumnHeading>
@@ -245,7 +207,7 @@ export function Footer() {
           </div>
 
           {/* Support */}
-          <div className="lg:border-l lg:border-white/10 lg:px-7">
+          <div className="lg:border-l lg:border-[#0f1f14]/10 lg:px-7">
             <ColumnHeading icon={HeadphonesIcon}>Support</ColumnHeading>
             <ul className="space-y-3">
               {supportLinks.map((link) => (
@@ -257,10 +219,10 @@ export function Footer() {
           </div>
 
           {/* Stay Updated */}
-          <div className="lg:border-l lg:border-white/10 lg:pl-7">
+          <div className="lg:border-l lg:border-[#0f1f14]/10 lg:pl-7">
             <ColumnHeading icon={MailIcon}>Stay Updated</ColumnHeading>
 
-            <p className="text-sm leading-relaxed text-white/60">
+            <p className="text-sm leading-relaxed text-[#0f1f14]/60">
               Get the latest updates, offers and rental tips.
             </p>
 
@@ -268,7 +230,7 @@ export function Footer() {
               <div className="relative">
                 <MailIcon
                   aria-hidden
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/40"
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#0f1f14]/40"
                 />
                 <Input
                   type="email"
@@ -280,7 +242,7 @@ export function Footer() {
                   }}
                   placeholder="Enter your email address"
                   aria-label="Email address"
-                  className="h-11 rounded-lg border-white/10 bg-white/5 pl-9 text-white placeholder:text-white/40 focus-visible:border-[#d9f95f]/60 focus-visible:ring-[#d9f95f]/30"
+                  className="h-11 rounded-lg border-[#0f1f14]/10 bg-[#0f1f14]/5 pl-9 text-[#0f1f14] placeholder:text-[#0f1f14]/40 focus-visible:border-[#0f1f14]/40 focus-visible:ring-[#0f1f14]/20"
                 />
               </div>
 
@@ -296,8 +258,8 @@ export function Footer() {
                 aria-live="polite"
                 className={cn(
                   "text-xs",
-                  status === "success" && "text-[#d9f95f]",
-                  status === "error" && "text-red-400",
+                  status === "success" && "text-[#4d7c0f]",
+                  status === "error" && "text-red-600",
                 )}
               >
                 {status === "success" &&
@@ -306,30 +268,27 @@ export function Footer() {
               </p>
             </form>
           </div>
-
-          {/* Appearance */}
-          <AppearanceColumn />
         </div>
 
         {/* Bottom bar */}
-        <div className="mt-12 flex flex-col items-center gap-5 border-t border-white/10 pt-6 sm:flex-row sm:justify-between">
-          <p className="text-sm text-white/60">
+        <div className="mt-12 flex flex-col items-center gap-5 border-t border-[#0f1f14]/10 pt-6 sm:flex-row sm:justify-between">
+          <p className="text-sm text-[#0f1f14]/60">
             © {new Date().getFullYear()}{" "}
-            <span className="font-semibold text-[#d9f95f]">Rentora</span>. All
+            <span className="font-semibold text-[#4d7c0f]">Rentora</span>. All
             rights reserved.
           </p>
 
           <div className="flex items-center gap-4 sm:gap-6">
             <Link
               href="/about"
-              className="text-sm text-white/60 transition-colors hover:text-[#d9f95f]"
+              className="text-sm text-[#0f1f14]/60 transition-colors hover:text-[#0f1f14]"
             >
               Privacy Policy
             </Link>
-            <span aria-hidden className="h-4 w-px bg-white/20" />
+            <span aria-hidden className="h-4 w-px bg-[#0f1f14]/20" />
             <Link
               href="/about"
-              className="text-sm text-white/60 transition-colors hover:text-[#d9f95f]"
+              className="text-sm text-[#0f1f14]/60 transition-colors hover:text-[#0f1f14]"
             >
               Terms of Service
             </Link>

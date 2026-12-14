@@ -1,3 +1,5 @@
+import { getTokenFromClient } from "@/lib/getTokenFromClient";
+
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
 
 /** Booking lifecycle, from the renter's request to the equipment coming back. */
@@ -239,9 +241,19 @@ export function normalizeRentals(payload: unknown): Rental[] {
     });
 }
 
-/** Loads every booking. The backend has no filter routes yet. */
+/**
+ * Loads every booking the caller is allowed to see — the backend scopes the
+ * list to the verified JWT (own bookings + bookings on owned listings;
+ * admins get everything), so the Bearer token rides along here. The token
+ * comes from better-auth's `/token` endpoint (session cookie, no storage).
+ */
 export const getRentals = async (): Promise<Rental[]> => {
-  const res = await fetch(`${BASE_URL}/rental`, { cache: "no-store" });
+  const token = await getTokenFromClient().catch(() => null);
+
+  const res = await fetch(`${BASE_URL}/rental`, {
+    cache: "no-store",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
 
   if (!res.ok) {
     throw new Error(`Failed to load rentals (${res.status})`);

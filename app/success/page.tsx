@@ -6,6 +6,7 @@ import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
 import { CheckoutButton } from "@/components/checkout-button";
 import { stripe } from "@/lib/stripe";
+import { getTokenFromServer } from "@/lib/getTokenFromServer";
 
 export const metadata: Metadata = {
   title: "Payment",
@@ -58,9 +59,16 @@ async function markBookingPaid(rentalId: string | undefined) {
   if (!rentalId) return;
 
   try {
+    // Server component: the JWT comes from the request's session cookie so
+    // the backend's ownership check on PATCH /rental/:id can pass.
+    const token = await getTokenFromServer().catch(() => null);
+
     await fetch(`${BASE_URL}/rental/${encodeURIComponent(rentalId)}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: JSON.stringify({ paymentStatus: "paid" }),
       cache: "no-store",
     });

@@ -1,3 +1,5 @@
+import { getTokenFromClient } from "@/lib/getTokenFromClient";
+
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
 
 /**
@@ -89,9 +91,21 @@ export function normalizeUsers(payload: unknown): AppUser[] {
     }));
 }
 
-/** Loads every registered account, newest signup first. */
+/**
+ * Loads every registered account, newest signup first.
+ *
+ * `GET /users` is JWT-protected on the backend, so the better-auth JWT is
+ * attached as a Bearer header. The token comes from `getTokenFromClient()`
+ * (better-auth's official `/token` endpoint, backed by the session cookie —
+ * nothing is persisted in localStorage).
+ */
 export const getUsers = async (): Promise<AppUser[]> => {
-  const res = await fetch(`${BASE_URL}/users`, { cache: "no-store" });
+  const token = await getTokenFromClient().catch(() => null);
+
+  const res = await fetch(`${BASE_URL}/users`, {
+    cache: "no-store",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
 
   if (!res.ok) {
     throw new Error(`Failed to load users (${res.status})`);

@@ -39,8 +39,8 @@ async function loadProduct(id: string): Promise<Product> {
   try {
     return await getproductById(id);
   } catch {
-    // This backend has no single-product route yet (GET /product/:id 404s),
-    // so fall back to finding the listing in the full catalog.
+    // Safety net: if the single-product route is unreachable (backend down
+    // mid-request, stale link), find the listing in the full catalog instead.
     const list = await getproduct();
     const match = list.find((item) => (item._id ?? item.id) === id);
 
