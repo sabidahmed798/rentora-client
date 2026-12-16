@@ -13,8 +13,17 @@ const labelClasses = "mb-1.5 block text-sm font-medium text-foreground";
 
 export function LoginForm() {
   const searchParams = useSearchParams();
-  const redirect = searchParams.get("redirect") ?? "/";
-  console.log("redirect to", redirect);
+  const redirectParam = searchParams.get("redirect");
+
+  // Only same-site paths may be used as a post-login destination: an
+  // absolute URL (`https://evil.com`) or a protocol-relative one
+  // (`//evil.com`) would bounce the freshly signed-in visitor off-site.
+  const redirect =
+    redirectParam &&
+    redirectParam.startsWith("/") &&
+    !redirectParam.startsWith("//")
+      ? redirectParam
+      : "/";
 
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);

@@ -52,11 +52,7 @@ export function RegisterForm() {
         : "customer",
     };
 
-    console.log("[register] form payload:", payload);
-
-    const { data, error } = await signUp.email(payload);
-
-    console.log("[register] response:", { data, error });
+    const { error } = await signUp.email(payload);
 
     setPending(false);
 
