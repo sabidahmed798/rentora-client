@@ -6,7 +6,7 @@ Single Next.js 16 (App Router) app, React 19, TypeScript, Tailwind v4. Not a mon
 
 - `npm run dev` / `npm run build` / `npm run start` — standard Next.js.
 - `npm run typecheck` — `tsc --noEmit`. The reliable verification step; it passes. Note `strict: false` in `tsconfig.json`, so a green typecheck is a weak guarantee — don't cite it as proof the code is type-safe.
-- `npm run lint` — **fails**: no `eslint.config.*` exists anywhere and ESLint 9 requires one (`eslint-config-next` is installed but unwired). Don't claim lint passes unless you added a config.
+- `npm run lint` — passes (exit 0): `eslint.config.mjs` wires `eslint-config-next` (core-web-vitals + typescript) for ESLint 9. Remaining output is warnings only (`@next/next/no-img-element` on the many raw `<img>` tags — converting to `next/image` would need remotePatterns config for backend-hosted/user URLs, so it hasn't been done). New errors are real; don't silence rules to dodge them (one justified inline disable exists in `components/ui/sidebar.tsx`).
 - `npm run format` — `prettier --write "**/*.{ts,tsx}"`. No Prettier config, so `prettier-plugin-tailwindcss` isn't loaded (no class sorting), and the codebase isn't consistently Prettier-formatted (several files omit semicolons). A repo-wide run rewrites many untouched files — avoid it; match the style of the file you're editing instead.
 - **No tests** — no test script, runner, or fixtures. Don't invent test commands.
 - shadcn CLI works: `npx shadcn@latest add <component> --yes` (uses `components.json`, style `base-nova`). Prefer it over hand-writing primitives.
@@ -16,19 +16,18 @@ Single Next.js 16 (App Router) app, React 19, TypeScript, Tailwind v4. Not a mon
 
 - Paths: `app/` routes (route group `(auth)` for login/register), `components/` shared UI (primitives in `components/ui/`), `lib/` data + auth layer. `hooks/` contains only `.gitkeep` — don't import from it.
 - Import alias `@/*` → repo root (`@/lib/auth`, `@/components/ui/button`). Two misspelled paths exist **as-is**: the sidebar file `app/components/DashboardSidber.tsx` and the rental page directory `app/dashboard/owner/rantal/` — don't "fix" either without updating every import.
-- Root `app/layout.tsx` wraps **every** route in `Navbar` + `Footer` (dashboard pages included) and mounts `ThemeProvider`. `Toaster` (Base UI toast from `@/components/ui/toast`, not sonner) is only mounted in `app/dashboard/layout.tsx`, so `toast.add(...)` renders nothing outside `/dashboard`.
+- Root `app/layout.tsx` wraps **every** route in `Navbar` + `Footer` (dashboard pages included), mounts `ThemeProvider`, exports site-wide `metadata` (title template `%s | Rentora`), and mounts `Toaster` (Base UI toast from `@/components/ui/toast`, not sonner) — so `toast.add(...)` works on every route.
 - Data access:
   - `lib/api/product.ts` — reads (`getproduct`, `getproductById`, `getfeaturedequipment`, plus `buildProductQuery` for server-side filter/sort params) against `NEXT_PUBLIC_API_BASE_URL`, falling back to `http://localhost:5000`. The backend must be running separately to see data.
   - `lib/api/rental.ts` — rental reads + payload normalizers (`getRentals`, `normalizeRentals`, `rentalDays`); `lib/actions/rental.ts` — `applyRental` (used by `components/equipment-detail.tsx`) and `getRentalById`.
-  - `lib/actions/*.ts` — mutations, plain async functions (no `"use server"` directives anywhere). `createproduct` exists but is currently unused.
-  - Export names in the **product** modules are oddly lowercase (`getproduct`, `createproduct`, `deleteproduct`, `getfeaturedequipment`) — imports depend on this casing; don't "fix" it. The rental modules use normal camelCase (`applyRental`, `getRentals`).
-  - **Exception:** `components/add-equipment-form.tsx` hardcodes `http://localhost:5000` instead of using the env var.
-- Stripe checkout is **in progress** (as of writing, untracked/uncommitted — check `git status`): `lib/stripe.js` (plain JS, not TS, reads `STRIPE_SECRET_KEY`), `app/api/checkout_sessions/`, `app/success/`. Don't assume it's committed or complete.
+  - `lib/actions/*.ts` — mutations, plain async functions (no `"use server"` directives anywhere).
+  - Export names in the **product** modules are oddly lowercase (`getproduct`, `deleteproduct`, `getfeaturedequipment`) — imports depend on this casing; don't "fix" it. The rental modules use normal camelCase (`applyRental`, `getRentals`). Product ids go through the one helper `productId(product)` in `lib/api/product.ts` (`_id ?? id ?? ""`) — every link, React key and favorites join must use it, or saved favorites stop matching their listings.
+- Stripe checkout is committed and wired: `lib/stripe.js` (plain JS, not TS, reads `STRIPE_SECRET_KEY`), `app/api/checkout_sessions/` (origin for success/cancel URLs comes from `BETTER_AUTH_URL`, never the request's `Origin` header), `app/success/` (requires a session, shows nothing unless the checkout session's customer email matches the viewer), and `app/api/mark-paid/` — the paid-booking PATCH fires from that POST (via `components/mark-booking-paid.tsx` after mount), never during the success page's render. There is no Stripe webhook; verification re-reads the session from Stripe on every call.
 - Auth is **better-auth** with a MongoDB adapter:
   - Server: `lib/auth.ts` (`emailAndPassword`, Google `socialProviders`, `role` custom user field: `customer` | `owner` | `admin`).
   - Client: `lib/auth-client.ts` (`useSession`, `signIn`, `signUp`, `signOut`).
   - HTTP handler: `app/api/auth/[...all]/route.ts` — never duplicate this route.
-  - Only `app/dashboard/page.tsx` checks a session and redirects to `/login`. **No other dashboard route checks auth** — `dashboard/owner/*`, `dashboard/admin/*`, `dashboard/customer/*` render for anyone. Role-based nav rendering is client-side in `app/components/DashboardSidber.tsx`. There is **no `middleware.ts`**.
+  - **Route protection lives in `proxy.ts`** (repo root — Next 16 renamed `middleware.ts` to `proxy.ts`; the old convention is deprecated). It requires a session for all `/dashboard/:path*` and additionally requires `role === "admin"` for `/dashboard/admin/*`, redirecting to `/login` (with a `redirect` param) or `/dashboard` respectively. `app/dashboard/page.tsx` keeps its own session check as defense in depth. Note the proxy only authenticates — each page still scopes its own data. Role-based nav rendering is client-side in `app/components/DashboardSidber.tsx`.
 
 ## Environment gotchas (verify before changing)
 
