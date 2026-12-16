@@ -137,8 +137,14 @@ function initialsOf(name?: string | null): string {
 }
 
 const MyFavoritesPage = () => {
-  const [products, setProducts] = useState<Product[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // The catalog answer is tagged with the identity it was fetched for, so a
+  // signed-out visitor — or an account switch — never reads another
+  // account's rows, and there is nothing to clear in an effect.
+  const [loaded, setLoaded] = useState<{
+    owner: string;
+    products: Product[] | null;
+    error: string | null;
+  } | null>(null);
 
   // better-auth's client session type collapses to `never` in this repo, so
   // the shape is narrowed here (same workaround as DashboardSidber.tsx).
@@ -154,17 +160,15 @@ const MyFavoritesPage = () => {
 
   const signedIn = Boolean(owner);
 
+  const products = loaded?.owner === owner ? loaded.products : null;
+  const error = loaded?.owner === owner ? loaded.error : null;
+
   // Favorites are stored per customer, so there is nothing to fetch until the
   // session resolves and nothing to show until it is signed in.
   useEffect(() => {
     let cancelled = false;
 
-    if (isPending) return;
-    if (!owner) {
-      setProducts(null);
-      setError(null);
-      return;
-    }
+    if (isPending || !owner) return;
 
     const fetchProducts = async () => {
       try {
@@ -173,13 +177,14 @@ const MyFavoritesPage = () => {
         // vanishing from the table.
         const list = await getproduct({ approvedOnly: false });
 
-        if (!cancelled) {
-          setProducts(list);
-          setError(null);
-        }
+        if (!cancelled) setLoaded({ owner, products: list, error: null });
       } catch {
         if (!cancelled) {
-          setError("We couldn't load your favorites. Please try again.");
+          setLoaded({
+            owner,
+            products: null,
+            error: "We couldn't load your favorites. Please try again.",
+          });
         }
       }
     };

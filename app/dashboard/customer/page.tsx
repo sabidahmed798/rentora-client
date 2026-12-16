@@ -86,10 +86,6 @@ function parseDate(value?: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function timeOf(value?: string): number {
-  return parseDate(value)?.getTime() ?? 0;
-}
-
 /** The last `count` months, oldest first, including the current one. */
 function monthWindow(count: number): { key: string; label: string }[] {
   const now = new Date();
@@ -387,7 +383,16 @@ function StatusDonut({ overview }: { overview: Overview }) {
     segment.value > best.value ? segment : best,
   );
 
-  let offset = 0;
+  // Cumulative dash offset per segment, precomputed so the render pass only
+  // reads (a segment's offset is the sum of every share before it).
+  const offsets = new Map<string, number>();
+  {
+    let accumulated = 0;
+    for (const segment of segments) {
+      offsets.set(segment.status, accumulated);
+      accumulated += (segment.value / total) * 100;
+    }
+  }
 
   return (
     <div className="flex flex-col items-center gap-5 sm:flex-row">
@@ -404,13 +409,13 @@ function StatusDonut({ overview }: { overview: Overview }) {
           />
           {segments.map((segment) => {
             const share = (segment.value / total) * 100;
+
+            if (share <= 0) return null;
+
             // A positive offset shifts the dash backwards along the path, so
             // the cumulative start has to be negated to chain segments
             // clockwise from the top.
-            const dashOffset = -offset;
-            offset += share;
-
-            if (share <= 0) return null;
+            const dashOffset = -(offsets.get(segment.status) ?? 0);
 
             return (
               <circle
@@ -586,8 +591,14 @@ const CustomerOverviewPage = () => {
   const userEmail = user?.email?.toLowerCase();
   const owner = userId ?? userEmail ?? null;
 
-  const [rentals, setRentals] = useState<Rental[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // The bookings answer is tagged with the identity it was fetched for, so
+  // signing out (or switching accounts) reads as "nothing loaded" without an
+  // effect having to wipe state.
+  const [loaded, setLoaded] = useState<{
+    owner: string;
+    rentals: Rental[] | null;
+    error: string | null;
+  } | null>(null);
   const [range, setRange] = useState<number>(6);
 
   // Live from the same bucket the favorites page and the hearts write to.
@@ -598,13 +609,7 @@ const CustomerOverviewPage = () => {
   useEffect(() => {
     let cancelled = false;
 
-    if (isPending) return;
-
-    if (!owner) {
-      setRentals(null);
-      setError(null);
-      return;
-    }
+    if (isPending || !owner) return;
 
     const fetchRentals = async () => {
       try {
@@ -625,11 +630,14 @@ const CustomerOverviewPage = () => {
 
         mine.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
 
-        setRentals(mine);
-        setError(null);
+        setLoaded({ owner, rentals: mine, error: null });
       } catch {
         if (!cancelled) {
-          setError("We couldn't load your dashboard. Please try again.");
+          setLoaded({
+            owner,
+            rentals: null,
+            error: "We couldn't load your dashboard. Please try again.",
+          });
         }
       }
     };
@@ -640,6 +648,9 @@ const CustomerOverviewPage = () => {
       cancelled = true;
     };
   }, [isPending, owner, userId, userEmail]);
+
+  const rentals = loaded?.owner === owner ? loaded.rentals : null;
+  const error = loaded?.owner === owner ? loaded.error : null;
 
   const overview = useMemo(
     () => (rentals ? buildOverview(rentals, range) : null),

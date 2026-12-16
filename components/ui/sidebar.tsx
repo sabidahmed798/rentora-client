@@ -34,6 +34,9 @@ function SidebarProvider({
   // the default of open.
   React.useEffect(() => {
     if (window.innerWidth < 768) {
+      // Deliberate post-hydration adjustment: setting this during the first
+      // client render would mismatch what the server rendered.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setOpen(false);
     }
   }, []);

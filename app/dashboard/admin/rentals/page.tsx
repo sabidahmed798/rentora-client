@@ -6,7 +6,6 @@ import { useTheme } from "next-themes";
 import { cn } from "cn";
 
 import { authClient } from "@/lib/auth-client";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
@@ -105,14 +104,6 @@ const paymentFilterOptions = [
     label: paymentLabels[value],
   })),
 ];
-
-function StatusPill({ label, className }: { label: string; className: string }) {
-  return (
-    <Badge className={cn("h-7 rounded-full px-3 font-medium", className)}>
-      {label}
-    </Badge>
-  );
-}
 
 /**
  * `16 Dec 2026` — a bare `YYYY-MM-DD` is read as local time so a booking

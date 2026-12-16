@@ -138,12 +138,14 @@ const ProfilePage = () => {
   const [saving, setSaving] = useState(false);
 
   const [stats, setStats] = useState<Stats | null>(null);
-  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsPending, setStatsPending] = useState(true);
   // Set when the saved image URL fails to load, so we can fall back to the
-  // initials avatar instead of an empty circle.
-  const [photoBroken, setPhotoBroken] = useState(false);
+  // initials avatar instead of an empty circle. Tagged with the URL it was
+  // set for, so a new URL gets a fresh attempt without an effect.
+  const [brokenPhoto, setBrokenPhoto] = useState<string | null>(null);
 
   const photo = form?.image.trim();
+  const photoBroken = Boolean(photo) && brokenPhoto === photo;
 
   const photoInputRef = useRef<HTMLInputElement>(null);
   const hydratedId = useRef<string | null>(null);
@@ -168,19 +170,12 @@ const ProfilePage = () => {
     setForm(seed);
   }, [user]);
 
-  // A new URL deserves a fresh attempt at loading.
-  useEffect(() => {
-    setPhotoBroken(false);
-  }, [photo]);
-
   useEffect(() => {
     const account = user;
 
-    // Signed out (or session still resolving) → nothing to load.
-    if (!account?.id) {
-      if (!isPending) setStatsLoading(false);
-      return;
-    }
+    // Signed out (or session still resolving) → nothing to load. The derived
+    // `statsLoading` below reads as done for a resolved signed-out visitor.
+    if (!account?.id) return;
 
     const key = `${account.id}:${account.email ?? ""}`;
     // Same account → don't refetch just because the session object changed.
@@ -201,7 +196,7 @@ const ProfilePage = () => {
         // No backend → show "—" instead of pretending the numbers are zero.
         if (!cancelled) setStats(null);
       } finally {
-        if (!cancelled) setStatsLoading(false);
+        if (!cancelled) setStatsPending(false);
       }
     };
 
@@ -211,6 +206,9 @@ const ProfilePage = () => {
       cancelled = true;
     };
   }, [user, isPending]);
+
+  // Session still resolving, or a signed-in account waiting on its fetch.
+  const statsLoading = isPending || (Boolean(user?.id) && statsPending);
 
   const dirty =
     form !== null &&
@@ -347,7 +345,7 @@ const ProfilePage = () => {
                 src={photo}
                 alt=""
                 onError={() => {
-                  setPhotoBroken(true);
+                  setBrokenPhoto(photo);
                   toast.add({
                     type: "error",
                     title: "That image didn't load",

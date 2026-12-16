@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type Dispatch,
+  type FormEvent,
+  type SetStateAction,
+} from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -338,9 +345,19 @@ export function EquipmentCatalog() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [filters, setFilters] = useState<Filters>(initialFilters);
+  const [filters, setFiltersState] = useState<Filters>(initialFilters);
   const [searchInput, setSearchInput] = useState("");
   const [page, setPage] = useState(1);
+
+  // Any filter change sends the user back to the first page. The reset lives
+  // in the setter (event time) rather than an effect over `filters`, so a new
+  // filter can never render one page behind the list it applies to.
+  const setFilters: Dispatch<SetStateAction<Filters>> = (value) => {
+    setFiltersState((current) =>
+      typeof value === "function" ? value(current) : value,
+    );
+    setPage(1);
+  };
 
   // Categories seen so far: the facet list only ever grows, so narrowing the
   // results server-side never collapses the checkboxes the user is picking from.
@@ -461,11 +478,6 @@ export function EquipmentCatalog() {
 
     return result;
   }, [items, filters]);
-
-  // Any filter change sends the user back to the first page.
-  useEffect(() => {
-    setPage(1);
-  }, [filters]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
