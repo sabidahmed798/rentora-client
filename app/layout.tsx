@@ -8,6 +8,7 @@ import { Navbar } from "../components/navbar";
 import { Footer } from "../components/footer";
 import { cn } from "../lib/utils";
 import { ThemeProvider } from "../components/theme-provider";
+import { Toaster } from "../components/ui/toast";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -38,6 +39,10 @@ export default function RootLayout({
           {children}
 
           <Footer />
+
+          {/* Mounted once at the root so toast.add() works on every route,
+              not just inside the dashboard. */}
+          <Toaster />
         </ThemeProvider>
       </body>
     </html>
