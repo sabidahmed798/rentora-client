@@ -35,7 +35,7 @@ Single Next.js 16 (App Router) app, React 19, TypeScript, Tailwind v4. Not a mon
 
 - `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`
 - `BETTETR_AUTH_DB_URL` — **typo is intentional/real**: both `.env` and `lib/auth.ts` use this misspelled name. "Fixing" the spelling in one place breaks DB connection.
-- `NEXT_PUBLIC_API_BASE_URL` — backend API origin.
+- `NEXT_PUBLIC_API_BASE_URL` — backend API origin. **The backend must live in the same auth environment as this client**: the JWT issued by local better-auth is verified by the backend against `GET <CLIENT_URL>/api/auth/jwks`, so pointing this at a backend from another environment (e.g. a deployed copy) silently breaks every *authenticated* call while public reads keep working — bookings fail with `Booking failed (401)` and the customer dashboard shows an error. Keep it at `http://localhost:5000` for local dev (matches `rentora-server`'s `CLIENT_URL=http://localhost:3000`), and note the local backend must be running for writes too, not just reads.
 - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — present, so Google sign-in is configured.
 - `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` / `STRIPE_SECRET_KEY` — present; `lib/stripe.js` reads the secret key server-side.
 - `lib/auth-client.ts` reads `NEXT_PUBLIC_BETTER_AUTH_URL`, which is **not** set in `.env` (only `BETTER_AUTH_URL` is), so the client falls back to same-origin. Keep this mismatch in mind if auth calls go to the wrong place.
