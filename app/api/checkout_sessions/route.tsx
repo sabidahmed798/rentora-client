@@ -113,7 +113,13 @@ export async function POST(request: NextRequest) {
     metadata.amountCents = String(amountCents);
     metadata.productName = productName.slice(0, MAX_METADATA_VALUE);
 
-    const origin = requestHeaders.get("origin") || request.nextUrl.origin;
+    // The site URL drives Stripe's post-payment redirects. Prefer the
+    // configured app URL: the request's Origin/Host headers are client
+    // input and must not decide where a paid customer is sent.
+    const origin = (process.env.BETTER_AUTH_URL || request.nextUrl.origin).replace(
+      /\/+$/,
+      "",
+    );
 
     // 4. Create the checkout session. A cancelled payment comes back with the
     //    session id so the renter can retry the same booking instead of

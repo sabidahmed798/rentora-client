@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { CheckIcon, ClockIcon } from "lucide-react";
 import { cn } from "cn";
 
 import { buttonVariants } from "@/components/ui/button";
 import { CheckoutButton } from "@/components/checkout-button";
+import { MarkBookingPaid } from "@/components/mark-booking-paid";
+import { auth } from "@/lib/auth";
 import { stripe } from "@/lib/stripe";
-import { getTokenFromServer } from "@/lib/getTokenFromServer";
 
 export const metadata: Metadata = {
   title: "Payment",
   description: "Confirm the payment for your equipment booking.",
 };
-
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
 
 const cardClasses = "rounded-2xl border border-border bg-card p-6";
 
@@ -50,33 +50,6 @@ function formatAmount(amountCents: number, currency: string): string {
   }
 }
 
-/**
- * Flips the booking to `paid`. Best effort: if the backend is down the renter
- * still sees a confirmed payment, and the owner can flip the column by hand —
- * Stripe is the source of truth for whether the money arrived.
- */
-async function markBookingPaid(rentalId: string | undefined) {
-  if (!rentalId) return;
-
-  try {
-    // Server component: the JWT comes from the request's session cookie so
-    // the backend's ownership check on PATCH /rental/:id can pass.
-    const token = await getTokenFromServer().catch(() => null);
-
-    await fetch(`${BASE_URL}/rental/${encodeURIComponent(rentalId)}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({ paymentStatus: "paid" }),
-      cache: "no-store",
-    });
-  } catch (err) {
-    console.error("Could not mark booking as paid:", err);
-  }
-}
-
 export default async function SuccessPage({ searchParams }: Props) {
   const params = await searchParams;
   const sessionId = first(params.session_id);
@@ -103,6 +76,20 @@ export default async function SuccessPage({ searchParams }: Props) {
           </div>
         </div>
       </section>
+    );
+  }
+
+  // The receipt below shows the customer's email and amount — only the
+  // renter who started the booking may see it. The session id travels in
+  // the URL, so it is not a secret.
+  const viewer = await auth.api.getSession({ headers: await headers() });
+
+  if (!viewer) {
+    const back = new URLSearchParams({ session_id: sessionId });
+    if (cancelled) back.set("cancelled", "1");
+
+    redirect(
+      `/login?redirect=${encodeURIComponent(`/success?${back.toString()}`)}`,
     );
   }
 
@@ -147,12 +134,43 @@ export default async function SuccessPage({ searchParams }: Props) {
   const amountCents = Number(metadata.amountCents) || session.amount_total || 0;
   const currency = session.currency || "usd";
 
-  if (paid) await markBookingPaid(rentalId);
+  // The session was created with the signed-in renter's email, so a mismatch
+  // means someone else is holding the link — show them nothing.
+  if (
+    customerEmail &&
+    viewer.user.email &&
+    customerEmail.toLowerCase() !== viewer.user.email.toLowerCase()
+  ) {
+    return (
+      <section className="bg-background">
+        <div className="mx-auto max-w-xl px-4 py-14 sm:px-6">
+          <div className={cardClasses}>
+            <h1 className="text-xl font-bold text-foreground">
+              That payment belongs to another account
+            </h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Sign in with the account that started this booking to see its
+              receipt.
+            </p>
+            <Link
+              href="/login"
+              className={cn(buttonVariants(), "mt-5 h-11 w-full")}
+            >
+              Sign in
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="bg-background">
       <div className="mx-auto max-w-xl px-4 py-14 sm:px-6">
         <div className={cardClasses}>
+          {/* Confirms the booking server-side via POST, once, after mount. */}
+          {paid && <MarkBookingPaid sessionId={sessionId} />}
+
           <span
             className={cn(
               "inline-flex size-10 items-center justify-center rounded-full",
