@@ -4,7 +4,19 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
 import { betterAuth } from "better-auth";
 
-const client = new MongoClient(process.env.BETTETR_AUTH_DB_URL as string);
+// The env var name is misspelled on purpose — `.env` and this file agree on
+// `BETTETR_AUTH_DB_URL`, so "fixing" only one side breaks the connection.
+// Without the var the driver would silently target mongodb://localhost:27017
+// (reading and writing a different database), so say so out loud instead.
+const dbUrl = process.env.BETTETR_AUTH_DB_URL;
+
+if (!dbUrl) {
+  console.error(
+    "[auth] BETTETR_AUTH_DB_URL is not set — better-auth is falling back to mongodb://localhost:27017",
+  );
+}
+
+const client = new MongoClient(dbUrl || "mongodb://localhost:27017");
 const db = client.db('rentora');
 
 export const auth = betterAuth({

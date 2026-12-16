@@ -771,8 +771,11 @@ export function EquipmentCatalog() {
                   ? Array.from({ length: 9 }, (_, index) => (
                       <CardSkeleton key={index} />
                     ))
-                  : visible.map((item) => (
-                      <EquipmentCard key={item.id} item={item} />
+                  : visible.map((item, index) => (
+                      <EquipmentCard
+                        key={item.id || `equipment-${index}`}
+                        item={item}
+                      />
                     ))}
               </ul>
 

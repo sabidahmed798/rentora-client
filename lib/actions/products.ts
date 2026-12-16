@@ -2,20 +2,16 @@ import { getTokenFromClient } from "@/lib/getTokenFromClient";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
 
+/** Reads a 2xx body that may be empty (204s) without throwing on `res.json()`. */
+async function readBody(res: Response): Promise<unknown> {
+  const text = await res.text();
+  if (!text) return null;
 
-export  const createproduct = async (data: FormData) => {
-  const token = await getTokenFromClient().catch(() => null);
-
-   const res = await fetch(`${BASE_URL}/product`,{
-    method: "POST",
-    headers: {
-        'content-type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify(data),
-
-   } );
-   return res.json(); 
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
 }
 
 export const deleteproduct = async (productId: string) => {
@@ -28,7 +24,7 @@ export const deleteproduct = async (productId: string) => {
   if (!res.ok) {
     throw new Error(`Delete failed with status ${res.status}`);
   }
-  return res.json();
+  return readBody(res);
 };
 
 /**
@@ -58,5 +54,5 @@ export const updateProduct = async (
     throw new Error(`Update failed with status ${res.status}`);
   }
 
-  return res.json();
+  return readBody(res);
 };

@@ -1,11 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
-import { CircleCheckIcon, ImageIcon, UploadIcon } from "lucide-react";
+import { ImageIcon, UploadIcon } from "lucide-react";
 import { cn } from "cn";
 
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
@@ -168,10 +167,6 @@ export function AddEquipmentForm() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
-  const [submitted, setSubmitted] = useState<Record<string, string> | null>(
-    null,
-  );
-
   const [preview, setPreview] = useState<Preview>(emptyPreview);
 
   const [imageDataUrl, setImageDataUrl] = useState("");
@@ -214,7 +209,6 @@ export function AddEquipmentForm() {
     setIsDragging(false);
     setImageError(null);
     setError(null);
-    setSubmitted(null);
   }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -256,16 +250,6 @@ export function AddEquipmentForm() {
         throw new Error(result.error || "Failed to create product");
       }
 
-      console.log("Product saved successfully:", result);
-
-      const submittedData: Record<string, string> = {};
-
-      Object.entries(productData).forEach(([key, value]) => {
-        submittedData[key] = typeof value === "string" ? value : value.name;
-      });
-
-      setSubmitted(submittedData);
-
       const name =
         typeof productData.name === "string" ? productData.name.trim() : "";
 
@@ -296,40 +280,6 @@ export function AddEquipmentForm() {
     } finally {
       setLoading(false);
     }
-  }
-
-  if (submitted) {
-    return (
-      <div className="mx-auto max-w-2xl rounded-2xl border border-border bg-card p-8 text-center">
-        <CircleCheckIcon
-          aria-hidden
-          className="mx-auto size-10 text-emerald-600"
-        />
-
-        <h2 className="mt-4 text-xl font-semibold text-foreground">
-          Your equipment has been submitted
-        </h2>
-
-        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-          New listings start as{" "}
-          <span className="font-medium text-foreground">Pending</span> until an
-          admin approves them. You can track their status from your dashboard.
-        </p>
-
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link
-            href="/dashboard/owner/my-equipment"
-            className={buttonVariants({ size: "lg" })}
-          >
-            View my equipment
-          </Link>
-
-          <Button variant="outline" size="lg" onClick={resetForm}>
-            Add another item
-          </Button>
-        </div>
-      </div>
-    );
   }
 
   return (
