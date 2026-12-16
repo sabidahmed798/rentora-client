@@ -17,7 +17,12 @@ import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { getproduct, getproductById, type Product } from "@/lib/api/product";
+import {
+  getproduct,
+  getproductById,
+  productId,
+  type Product,
+} from "@/lib/api/product";
 import { rentalDays } from "@/lib/api/rental";
 import { createCheckoutSession } from "@/lib/api/checkout";
 import { applyRental } from "@/lib/actions/rental";
@@ -42,7 +47,7 @@ async function loadProduct(id: string): Promise<Product> {
     // Safety net: if the single-product route is unreachable (backend down
     // mid-request, stale link), find the listing in the full catalog instead.
     const list = await getproduct();
-    const match = list.find((item) => (item._id ?? item.id) === id);
+    const match = list.find((item) => productId(item) === id);
 
     if (!match) throw new Error("This listing is no longer available.");
     return match;
@@ -180,7 +185,7 @@ export function EquipmentDetail({ id }: { id: string }) {
 
   const product = state.status === "ready" ? state.product : null;
 
-  const wished = has(product?._id ?? product?.id ?? "");
+  const wished = has(product ? productId(product) : "");
 
   /** Saves or unsaves this listing, routing signed-out visitors to login. */
   function onToggleFavorite() {
@@ -194,8 +199,8 @@ export function EquipmentDetail({ id }: { id: string }) {
       return;
     }
 
-    const productId = product?._id ?? product?.id;
-    if (productId) toggle(productId);
+    const favoriteId = product ? productId(product) : "";
+    if (favoriteId) toggle(favoriteId);
   }
 
   const quantity = product ? Number(product.quantity) : 0;
@@ -277,9 +282,7 @@ export function EquipmentDetail({ id }: { id: string }) {
     }
 
     if (!session) {
-      router.push(
-        `/login?redirect=/all-equipment/${product._id ?? product.id}`,
-      );
+      router.push(`/login?redirect=/all-equipment/${productId(product)}`);
       return;
     }
 
@@ -302,7 +305,7 @@ export function EquipmentDetail({ id }: { id: string }) {
         customerName: session.user?.name ?? "",
 
         // Listing snapshot, copied so the dashboard needs no joins.
-        productId: product._id ?? product.id ?? "",
+        productId: productId(product),
         productName: product.name,
         productImage: imageUrl,
         productCategory: product.category,

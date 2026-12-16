@@ -27,7 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getproduct, type Product } from "@/lib/api/product";
+import { getproduct, productId, type Product } from "@/lib/api/product";
 import { deleteproduct, updateProduct } from "@/lib/actions/products";
 
 function ThemeToggle() {
@@ -88,11 +88,6 @@ const columns = [
   "Status",
   "Actions",
 ] as const;
-
-/** Mongo documents use `_id`, some payloads use `id` — either works. */
-function productId(product: Product): string {
-  return product._id ?? product.id ?? "";
-}
 
 function StatusPill({ status }: { status: ListingStatus }) {
   return (

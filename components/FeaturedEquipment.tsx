@@ -20,7 +20,7 @@ import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { getfeaturedequipment, type Product } from "@/lib/api/product";
+import { getfeaturedequipment, productId, type Product } from "@/lib/api/product";
 
 const categoryIcons: Record<string, LucideIcon> = {
   Construction: ConstructionIcon,
@@ -74,7 +74,7 @@ function FeaturedCard({ product }: { product: Product }) {
   const price = Number(product.price) || 0;
 
   return (
-    <Link href={`/all-equipment/${product._id ?? product.id ?? ""}`}>
+    <Link href={`/all-equipment/${productId(product)}`}>
       <Card size="sm" className="transition-shadow hover:shadow-md">
         <CardContent className="flex flex-col gap-2.5">
           <div className="relative aspect-[16/9] overflow-hidden rounded-lg bg-primary/10">
@@ -170,9 +170,9 @@ export default async function FeaturedEquipment() {
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((product) => (
+          {products.map((product, index) => (
             <FeaturedCard
-              key={product._id ?? product.id}
+              key={productId(product) || `featured-${index}`}
               product={product}
             />
           ))}

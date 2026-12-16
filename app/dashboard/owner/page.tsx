@@ -32,7 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { Product } from "@/lib/api/product";
+import { productId, type Product } from "@/lib/api/product";
 import type { Rental } from "@/lib/api/rental";
 import {
   loadDashboardData,
@@ -700,9 +700,9 @@ const OwnerOverviewPage = () => {
                   {(overview?.recentRentals ?? []).length === 0 ? (
                     <EmptyRow message="No bookings yet." />
                   ) : (
-                    (overview?.recentRentals ?? []).map((rental) => (
+                    (overview?.recentRentals ?? []).map((rental, index) => (
                       <li
-                        key={rental._id ?? rental.id}
+                        key={rental._id ?? rental.id ?? `rental-${index}`}
                         className="flex items-center justify-between gap-3 py-3"
                       >
                         <div className="min-w-0">
@@ -749,9 +749,9 @@ const OwnerOverviewPage = () => {
                   {(overview?.recentProducts ?? []).length === 0 ? (
                     <EmptyRow message="No listings yet." />
                   ) : (
-                    (overview?.recentProducts ?? []).map((product) => (
+                    (overview?.recentProducts ?? []).map((product, index) => (
                       <li
-                        key={product.id ?? product._id}
+                        key={productId(product) || `product-${index}`}
                         className="flex items-center justify-between gap-3 py-3"
                       >
                         <div className="min-w-0">

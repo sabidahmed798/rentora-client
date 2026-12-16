@@ -1,4 +1,4 @@
-import type { Product } from "@/lib/api/product";
+import { productId, type Product } from "@/lib/api/product";
 import type { Rental } from "@/lib/api/rental";
 
 /**
@@ -57,7 +57,7 @@ export function ownedRentals(
 
   const ownedIds = new Set(
     products
-      .map((product) => product.id ?? product._id)
+      .map((product) => productId(product))
       .filter((id): id is string => Boolean(id)),
   );
 

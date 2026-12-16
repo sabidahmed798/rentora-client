@@ -18,7 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getproduct, type Product } from "@/lib/api/product";
+import { getproduct, productId, type Product } from "@/lib/api/product";
 import { useFavorites, type FavoriteEntry } from "@/lib/favorites";
 
 function ThemeToggle() {
@@ -121,7 +121,7 @@ function resolveImage(product: Product): string | null {
 
 /** Mongo documents use `_id`, older payloads use `id` — either works as a key. */
 function productKey(product: Product): string {
-  return product._id ?? product.id ?? "";
+  return productId(product);
 }
 
 function initialsOf(name?: string | null): string {
@@ -196,22 +196,10 @@ const MyFavoritesPage = () => {
     };
   }, [isPending, owner]);
 
-  /** Entries whose listing is gone for good, dropped from storage once the
-   *  catalog has answered — a failed fetch never reaches this effect. */
-  useEffect(() => {
-    if (!products || products.length === 0) return;
-
-    const known = new Set<string>();
-    for (const product of products) {
-      const id = productKey(product);
-      if (id) known.add(id);
-    }
-
-    for (const entry of entries) {
-      if (!known.has(entry.productId)) remove(entry.productId);
-    }
-  }, [products, entries, remove]);
-
+  // Entries whose listing is missing from the catalog are simply not rendered
+  // (the join below drops them) — they are never deleted from storage. A
+  // catalog answer can be truncated or id-flavored differently than what was
+  // saved, and guessing "gone for good" from it has wiped real favorites.
   // Newest save first: `add` prepends, so the stored order is already newest
   // first, but a re-saved listing moves back to the top.
   const rows = useMemo(() => {

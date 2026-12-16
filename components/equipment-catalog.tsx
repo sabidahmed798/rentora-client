@@ -39,6 +39,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   getproduct,
+  productId,
   type Product,
   type ProductQuery,
   type SortOption,
@@ -126,7 +127,7 @@ function resolveImage(product: Product): string | null {
 
 function normalizeProduct(product: Product): EquipmentItem {
   const quantity = Number(product.quantity);
-  const id = product.id ?? product._id ?? "";
+  const id = productId(product);
 
   return {
     id,

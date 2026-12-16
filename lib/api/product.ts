@@ -67,6 +67,15 @@ const toNumber = (value: string | number | undefined): number | null => {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null
 }
 
+/**
+ * The listing's canonical id. Mongo documents carry `_id`, some payloads use
+ * `id`, and a few carry both — every consumer (links, React keys, the
+ * favorites store and its joins) must agree on which one wins, or a saved
+ * favorite silently stops matching its listing.
+ */
+export const productId = (product: Pick<Product, "id" | "_id">): string =>
+  product._id ?? product.id ?? ""
+
 /** Builds the query string for server-side filtering, sorting and search. */
 export function buildProductQuery(query: ProductQuery = {}): string {
   const params = new URLSearchParams()
