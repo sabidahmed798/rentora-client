@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { RegisterForm } from "@/components/register-form"
 
 export const metadata: Metadata = {
-  title: "Register | Rentora",
+  title: "Register",
   description: "Create a Rentora account to rent or list equipment.",
 }
 

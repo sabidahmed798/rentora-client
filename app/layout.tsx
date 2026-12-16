@@ -1,4 +1,5 @@
 import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata } from "next";
 
 import "./globals.css";
 // import { ThemeProvider } from "@/components/theme-provider";
@@ -16,6 +17,18 @@ const fontMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
 });
+
+// Every page without its own `metadata` (homepage, login, most dashboard
+// routes) inherits this title; pages that set one get the " | Rentora" tail
+// from the template.
+export const metadata: Metadata = {
+  title: {
+    default: "Rentora — Rent equipment near you",
+    template: "%s | Rentora",
+  },
+  description:
+    "Rentora is a rental marketplace: browse approved equipment to rent by the day, week or month, or list your own gear and earn.",
+};
 
 export default function RootLayout({
   children,
