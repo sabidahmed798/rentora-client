@@ -682,7 +682,7 @@ const CustomerOverviewPage = () => {
             {displayName ? (
               <>
                 Welcome back,{" "}
-                <span className="text-[#f973]">{displayName}!</span>
+                <span className="text-[#f97316]">{displayName}!</span>
               </>
             ) : (
               <>

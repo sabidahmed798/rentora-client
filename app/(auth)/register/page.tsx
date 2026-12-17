@@ -1,11 +1,11 @@
-import type { Metadata } from "next"
+import type { Metadata } from "next";
 
-import { RegisterForm } from "@/components/register-form"
+import { RegisterForm } from "@/components/register-form";
 
 export const metadata: Metadata = {
   title: "Register",
   description: "Create a Rentora account to rent or list equipment.",
-}
+};
 
 export default function RegisterPage() {
   return (
@@ -112,5 +112,5 @@ export default function RegisterPage() {
         </div>
       </section>
     </main>
-  )
+  );
 }

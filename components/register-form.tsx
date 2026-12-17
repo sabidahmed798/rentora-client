@@ -22,11 +22,11 @@ const roles = [
     title: "Owner",
     description: "List your equipment for rent",
   },
-  {
-    value: "admin",
-    title: "Admin",
-    description: "Manage the platform",
-  },
+  // {
+  //   value: "admin",
+  //   title: "Admin",
+  //   description: "Manage the platform",
+  // },
 ] as const;
 
 type Role = (typeof roles)[number]["value"];
@@ -129,7 +129,7 @@ export function RegisterForm() {
 
         <fieldset>
           <legend className={labelClasses}>I am a…</legend>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {roles.map((role) => (
               <label
                 key={role.value}
@@ -158,7 +158,7 @@ export function RegisterForm() {
         type="submit"
         size="lg"
         disabled={pending}
-        className="mt-6 h-11 w-full gap-2 bg-[#0439ad] px-6 text-white hover:bg-[#41fc30] hover:text-white focus-visible:border-white/30 focus-visible:ring-white/30"
+        className="mt-6 h-11 w-full gap-2 bg-[#0439ad] px-6 text-white hover:bg-[#021744] hover:text-white focus-visible:border-white/30 focus-visible:ring-white/30"
       >
         <UserPlusIcon aria-hidden className="size-4" />
         {pending ? "Creating account…" : "Create account"}
