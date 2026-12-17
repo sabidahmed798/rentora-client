@@ -91,7 +91,11 @@ function monthWindow(count: number): { key: string; label: string }[] {
   const now = new Date();
 
   return Array.from({ length: count }, (_, index) => {
-    const date = new Date(now.getFullYear(), now.getMonth() - (count - 1 - index), 1);
+    const date = new Date(
+      now.getFullYear(),
+      now.getMonth() - (count - 1 - index),
+      1,
+    );
 
     return {
       key: monthKey(date),
@@ -145,12 +149,9 @@ function buildOverview(rentals: Rental[], range: number): Overview {
   return {
     bookings: rentals.length,
     pending: rentals.filter((rental) => rental.status === "pending").length,
-    confirmed: rentals.filter((rental) => rental.status === "confirmed")
-      .length,
-    cancelled: rentals.filter((rental) => rental.status === "cancelled")
-      .length,
-    completed: rentals.filter((rental) => rental.status === "completed")
-      .length,
+    confirmed: rentals.filter((rental) => rental.status === "confirmed").length,
+    cancelled: rentals.filter((rental) => rental.status === "cancelled").length,
+    completed: rentals.filter((rental) => rental.status === "completed").length,
     spend: rentals
       .filter((rental) => rental.paymentStatus === "paid")
       .reduce((sum, rental) => sum + rental.total, 0),
@@ -203,7 +204,8 @@ function StatTile({
 }
 
 const chipTones = {
-  green: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400",
+  green:
+    "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400",
   amber:
     "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400",
   red: "border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400",
@@ -325,7 +327,7 @@ function BookingTrendChart({ points }: { points: MonthPoint[] }) {
               title={`${point.label}: ${point.count} booking${
                 point.count === 1 ? "" : "s"
               }`}
-              className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f4590c] ring-2 ring-background"
+              className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f45] ring-2 ring-background"
               style={{ left: `${xOf(index)}%`, top: `${yOf(point.count)}%` }}
             />
           ))}
@@ -458,9 +460,7 @@ function StatusDonut({ overview }: { overview: Overview }) {
               />
               <span className="truncate">{segment.label}</span>
             </span>
-            <span className="font-medium text-foreground">
-              {segment.value}
-            </span>
+            <span className="font-medium text-foreground">{segment.value}</span>
           </li>
         ))}
       </ul>
@@ -471,8 +471,7 @@ function StatusDonut({ overview }: { overview: Overview }) {
 const rentalStatusStyles: Record<string, string> = {
   pending:
     "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
-  confirmed:
-    "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400",
+  confirmed: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400",
   completed:
     "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
   cancelled: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400",
@@ -543,7 +542,10 @@ function DashboardSkeleton() {
 
       <div className="grid gap-4 sm:grid-cols-3">
         {[0, 1, 2].map((chip) => (
-          <div key={chip} className="rounded-lg border border-border px-3 py-2.5">
+          <div
+            key={chip}
+            className="rounded-lg border border-border px-3 py-2.5"
+          >
             <Pulse className="h-4 w-28" />
           </div>
         ))}
@@ -562,7 +564,10 @@ function DashboardSkeleton() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         {[0, 1].map((card) => (
-          <div key={card} className="rounded-xl border border-border bg-card p-5">
+          <div
+            key={card}
+            className="rounded-xl border border-border bg-card p-5"
+          >
             <Pulse className="h-4 w-36" />
             <div className="mt-4 space-y-3">
               {[0, 1, 2].map((row) => (
@@ -628,7 +633,9 @@ const CustomerOverviewPage = () => {
           return false;
         });
 
-        mine.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+        mine.sort((a, b) =>
+          (b.createdAt ?? "").localeCompare(a.createdAt ?? ""),
+        );
 
         setLoaded({ owner, rentals: mine, error: null });
       } catch {
@@ -662,8 +669,7 @@ const CustomerOverviewPage = () => {
 
   const displayName = user?.name?.trim() || "";
 
-  const display = (value: number) =>
-    overview ? value.toLocaleString() : "…";
+  const display = (value: number) => (overview ? value.toLocaleString() : "…");
 
   const money = (value: number) =>
     overview ? `$${value.toLocaleString()}` : "…";
@@ -676,7 +682,7 @@ const CustomerOverviewPage = () => {
             {displayName ? (
               <>
                 Welcome back,{" "}
-                <span className="text-[#f97316]">{displayName}!</span>
+                <span className="text-[#f973]">{displayName}!</span>
               </>
             ) : (
               <>
