@@ -676,13 +676,13 @@ const CustomerOverviewPage = () => {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 px-4 py-6 sm:px-6 sm:py-8">
-      <section className="flex items-center justify-between gap-6 rounded-2xl bg-[#4a2b1a] px-6 py-7 sm:px-8">
+      <section className="flex items-center justify-between gap-6 rounded-2xl bg-[#116ad6] px-6 py-7 sm:px-8">
         <div className="min-w-0">
           <h1 className="text-2xl leading-tight font-bold tracking-tight text-white sm:text-3xl">
             {displayName ? (
               <>
                 Welcome back,{" "}
-                <span className="text-[#f97316]">{displayName}!</span>
+                <span className="text-[#33dd27]">{displayName}!</span>
               </>
             ) : (
               <>
@@ -695,7 +695,7 @@ const CustomerOverviewPage = () => {
           </p>
           <Button
             render={<Link href="/all-equipment" />}
-            className="mt-4 bg-[#f97316] text-white hover:bg-[#f97316]/90"
+            className="mt-4 bg-[#000000] text-white hover:bg-[#33dd27]/90"
           >
             Explore Equipment
             <ArrowRightIcon aria-hidden className="size-4" />
@@ -949,7 +949,7 @@ const CustomerOverviewPage = () => {
             </Card>
           </div>
 
-          <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#f4590c] to-[#f97316] px-6 py-5 sm:px-8">
+          <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-[##33dd27] to-[#33dd27] px-6 py-5 sm:px-8">
             <div className="min-w-0">
               <p className="text-base font-bold text-white sm:text-lg">
                 Make Your Work Easier with Rentora
@@ -960,7 +960,7 @@ const CustomerOverviewPage = () => {
             </div>
             <Button
               render={<Link href="/all-equipment" />}
-              className="bg-[#4a2b1a] text-white hover:bg-[#4a2b1a]/90"
+              className="bg-[#2f42b9] text-white hover:bg-[#33dd27]/90"
             >
               Rent Now
               <ArrowRightIcon aria-hidden className="size-4" />

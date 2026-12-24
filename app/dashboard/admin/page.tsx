@@ -112,7 +112,9 @@ function niceMax(value: number): number {
 
 /** Unknown/missing listing statuses read as pending, same as the admin table. */
 function statusOf(product: Product): string {
-  return String(product.status ?? "").trim().toLowerCase();
+  return String(product.status ?? "")
+    .trim()
+    .toLowerCase();
 }
 
 function buildOverview(
@@ -154,9 +156,8 @@ function buildOverview(
     pendingEquipment: Math.max(0, products.length - approved - rejected),
 
     totalBookings: rentals.length,
-    confirmedBookings: rentals.filter(
-      (rental) => rental.status === "confirmed",
-    ).length,
+    confirmedBookings: rentals.filter((rental) => rental.status === "confirmed")
+      .length,
     pendingBookings: rentals.filter((rental) => rental.status === "pending")
       .length,
 
@@ -301,7 +302,7 @@ function BookingsChart({ points }: { points: MonthPoint[] }) {
                   className="flex h-full min-w-0 flex-1 items-end"
                 >
                   <div
-                    className="w-full rounded-t-md bg-[#f4590c]"
+                    className="w-full rounded-t-md bg-[#1aba25]"
                     style={{
                       height: `${value > 0 ? Math.max(height, 3) : 0}%`,
                     }}
@@ -430,7 +431,10 @@ function OverviewSkeleton() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         {[0, 1, 2].map((card) => (
-          <div key={card} className="rounded-xl border border-border bg-card p-5">
+          <div
+            key={card}
+            className="rounded-xl border border-border bg-card p-5"
+          >
             <Pulse className="h-4 w-36" />
             <Pulse className="mt-2 h-3 w-44" />
           </div>
@@ -476,7 +480,9 @@ const AdminOverviewPage = () => {
         }
       } catch {
         if (!cancelled) {
-          setError("We couldn't load the platform analytics. Please try again.");
+          setError(
+            "We couldn't load the platform analytics. Please try again.",
+          );
         }
       }
     };
@@ -510,9 +516,9 @@ const AdminOverviewPage = () => {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 px-4 py-6 sm:px-6 sm:py-8">
-      <section className="flex flex-col gap-5 rounded-2xl bg-[#4a2b1a] px-6 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+      <section className="flex flex-col gap-5 rounded-2xl bg-[rgb(41,23,206)] px-6 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.15em] text-[#f97316] uppercase">
+          <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.15em] text-[#0ad350] uppercase">
             <ShieldCheckIcon aria-hidden className="size-3.5 shrink-0" />
             Platform Control Center
           </p>
@@ -527,7 +533,7 @@ const AdminOverviewPage = () => {
 
         <Button
           render={<Link href="/dashboard/admin/equipment" />}
-          className="h-9 shrink-0 gap-2 rounded-full bg-[#f4590c] px-4 text-white hover:bg-[#d94e0a] dark:text-white"
+          className="h-9 shrink-0 gap-2 rounded-full bg-[#17b324] px-4 text-white hover:bg-[#2d179c] dark:text-white"
         >
           <ClockIcon aria-hidden />
           Review Pending Approvals ({pending})
